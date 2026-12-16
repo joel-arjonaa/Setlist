@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Setlist de tocadas</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#151619"><link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="App para vocalistas y bandas: crear setlists por tocada, ordenar canciones y ver las letras en pantalla completa. Permite ajustar tamaño y colores de la letra.">
+<style>
+:root{box-sizing:border-box;--bg:#e9e9e6;--card:#fff;--fg:#17181a;--mute:#5d6066;--tape:#f2c230;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151619;--card:#222429;--fg:#f1f1ee;--mute:#9a9ea7;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#151619;--card:#222429;--fg:#f1f1ee;--mute:#9a9ea7;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+#app{max-width:640px;margin:auto;padding:16px}
+h1{font:700 28px Oswald,sans-serif;margin:8px 0 16px;overflow-wrap:anywhere}
+button{font:inherit;min-height:44px;min-width:44px;padding:8px 12px;border:0;border-radius:6px;background:var(--card);color:var(--fg)}
+button.main{background:var(--tape);color:#17181a;font-weight:700}
+button:disabled{opacity:.3}
+.row{display:flex;gap:6px;margin:8px 0;align-items:center;flex-wrap:wrap}
+.item{display:flex;gap:4px;margin:6px 0}
+.item .name{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+.name b{display:block;font:500 19px Oswald,sans-serif}.name small{color:var(--mute)}
+input,textarea{width:100%;font:inherit;padding:12px;margin:6px 0;border-radius:6px;border:1px solid var(--mute);background:var(--card);color:var(--fg)}
+input[type=color]{height:52px;padding:4px}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);z-index:2}
+#stage header,#stage footer{display:flex;gap:6px;padding:8px;align-items:center}
+#stage header span{flex:1;text-align:center;font-size:14px}
+#stage button{background:#777a;color:inherit}
+#lyr{flex:1;overflow:auto;padding:12px 16px 40px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.5}
+#stage footer button{flex:1;min-height:56px}
+#msg{color:#d33}
+</style></head><body><div id="app"></div>
+<script>
+const KEY='setlist-v1',app=document.getElementById('app');
+let D={songs:{},lists:[],cfg:{size:26,bg:'#000000',fg:'#ffffff'}},canSave=true,warn='';
+const valid=d=>d&&d.songs&&Array.isArray(d.lists)&&d.cfg;
+try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(!valid(d))throw 0;D=d}}catch(e){canSave=false;warn='No se pudieron leer tus datos guardados. Los cambios de ahora no se guardarán.'}
+let V={v:'home'},armed='',lock=null;
+const save=()=>{if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){warn='No se pudo guardar en este dispositivo. Haz un respaldo en Ajustes.'}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const h=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const btn=(a,t,i='',c='')=>`<button data-a="${a}" data-i="${h(i)}" class="${c}">${t}</button>`;
+const del=(a,i,t)=>btn(a,armed===a+i?'¿Seguro?':t,i);
+const L=()=>D.lists.find(l=>l.id===V.l);
+const ids=()=>V.l?L().ids:Object.keys(D.songs).sort((a,b)=>(D.songs[a].b+D.songs[a].t).localeCompare(D.songs[b].b+D.songs[b].t));
+const name=id=>{const s=D.songs[id];return `<b>${h(s.t)}</b><small>${h(s.b)}</small>`};
+
+function render(){
+ let o=warn?`<p id="msg">${warn}</p>`:'';const v=V.v;
+ if(v==='home'){
+  o+='<h1>Mis tocadas</h1>';
+  o+=D.lists.map(l=>`<div class="item"><button class="name" data-a="open" data-i="${l.id}"><b>${h(l.n)}</b><small>${l.ids.length} canciones</small></button></div>`).join('')||'<p>Crea tu primer setlist para una tocada.</p>';
+  o+='<input id="nl" placeholder="Nombre de la tocada" aria-label="Nombre de la tocada">'+`<div class="row">${btn('newlist','Crear setlist','','main')}${btn('all','Todas las canciones')}${btn('cfg','Ajustes')}</div>`;
+ }else if(v==='list'){
+  const a=ids(),bands={};a.forEach(i=>bands[D.songs[i].b]=(bands[D.songs[i].b]||0)+1);
+  o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>${V.l?h(L().n):'Todas las canciones'}</h1>`;
+  o+=`<p>${a.length} canciones${a.length?': '+Object.entries(bands).map(([b,n])=>h(b)+' ('+n+')').join(', '):''}</p>`;
+  o+=a.map((i,k)=>`<div class="item"><button class="name" data-a="play" data-i="${k}">${name(i)}</button>${V.l&&V.edit?btn('up','↑',k)+btn('down','↓',k)+del('remove',k,'Quitar'):''}${V.edit?btn('edit','✎',i)+(V.l?'':del('delsong',i,'🗑')):''}</div>`).join('');
+  o+=`<div class="row">${btn('new','Nueva canción','','main')}${V.l?btn('pick','Agregar guardada'):''}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div>`;
+  if(V.l&&V.edit)o+='<input id="rn" value="'+h(L().n)+'" aria-label="Nombre del setlist">'+`<div class="row">${btn('rename','Cambiar nombre')}${btn('dup','Duplicar')}${del('dellist','','Borrar setlist')}</div>`;
+ }else if(v==='pick'){
+  const free=Object.keys(D.songs).filter(i=>!L().ids.includes(i));
+  o+=`<div class="row">${btn('back','‹ Volver al setlist')}</div><h1>Agregar guardada</h1>`;
+  o+=free.map(i=>`<div class="item"><button class="name" data-a="add" data-i="${i}">${name(i)}</button></div>`).join('')||'<p>No quedan canciones por agregar. Crea una nueva.</p>';
+ }else if(v==='form'){
+  const s=D.songs[V.id]||{t:'',b:'',l:''};
+  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}</div>`;
+ }else if(v==='cfg'){
+  o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>Ajustes de letra</h1><p>Tamaño: ${D.cfg.size} px</p><div class="row">${btn('size','A−',-2)}${btn('size','A+',2)}</div><label>Color de fondo<input type="color" id="bg" value="${D.cfg.bg}"></label><label>Color de letra<input type="color" id="fg" value="${D.cfg.fg}"></label><p id="pv" style="padding:16px;background:${D.cfg.bg};color:${D.cfg.fg};font-size:${D.cfg.size}px">Así se verá tu letra</p><h1>Respaldo</h1><p>Copia el texto y guárdalo en tus notas. Para recuperar, pégalo aquí.</p><textarea id="bk" rows="4" aria-label="Respaldo"></textarea><div class="row">${btn('export','Generar y copiar')}${del('import','','Restaurar')}</div><p id="msg"></p>`;
+ }else{
+  const a=ids(),s=D.songs[a[V.k]];
+  o=`<div id="stage" style="background:${D.cfg.bg};color:${D.cfg.fg}"><header>${btn('back','‹ Lista')}<span><b>${h(s.t)}</b><br>${h(s.b)} · ${V.k+1}/${a.length}</span>${btn('size','A−',-2)}${btn('size','A+',2)}</header><div id="lyr" style="font-size:${D.cfg.size}px">${h(s.l||'Sin letra todavía. Agrégala con “Ordenar y editar”.')}</div><footer><button data-a="step" data-i="-1" ${V.k?'':'disabled'}>‹ Anterior</button><button data-a="step" data-i="1" ${V.k<a.length-1?'':'disabled'}>Siguiente ›</button></footer></div>`;
+ }
+ app.innerHTML=o;
+}
+const go=x=>{V=x;render();scrollTo(0,0)};
+const val=id=>document.getElementById(id).value.trim();
+const say=t=>document.getElementById('msg').textContent=t;
+const toList=()=>({v:'list',l:V.l,edit:V.edit});
+const cap=s=>s.replace(/(^|[\s(\[\/"“-])(\p{Ll})/gu,(m,a,c)=>a+c.toUpperCase());
+function capField(el){const p=el.selectionStart,n=cap(el.value);if(n!==el.value){el.value=n;el.setSelectionRange(p,p)}}
+function suggest(){const q=val('b').toLowerCase(),all=[...new Set(Object.values(D.songs).map(s=>s.b))].sort();document.getElementById('sg').innerHTML=q?all.filter(b=>b.toLowerCase().includes(q)&&b.toLowerCase()!==q).slice(0,5).map(b=>btn('band',h(b),b)).join(''):''}
+app.addEventListener('compositionend',e=>{if(e.target.id==='t'||e.target.id==='b')capField(e.target)});
+
+app.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+ const a=el.dataset.a,i=el.dataset.i,k=+i;
+ if(['remove','delsong','dellist','import'].includes(a)){
+  if(armed!==a+i){armed=a+i;el.textContent='¿Seguro?';return}
+ }
+ armed='';
+ if(a==='home')go({v:'home'});
+ else if(a==='newlist'){const n=val('nl');if(!n)return document.getElementById('nl').focus();const l={id:uid(),n,ids:[]};D.lists.push(l);save();go({v:'list',l:l.id})}
+ else if(a==='open')go({v:'list',l:i});
+ else if(a==='all')go({v:'list',l:''});
+ else if(a==='cfg')go({v:'cfg'});
+ else if(a==='toggle'){V.edit=!V.edit;render()}
+ else if(a==='up'||a==='down'){const x=L().ids,j=k+(a==='up'?-1:1);if(j<0||j>=x.length)return;[x[k],x[j]]=[x[j],x[k]];save();render()}
+ else if(a==='remove'){L().ids.splice(k,1);save();render()}
+ else if(a==='delsong'){delete D.songs[i];D.lists.forEach(l=>l.ids=l.ids.filter(x=>x!==i));save();render()}
+ else if(a==='rename'){L().n=val('rn')||L().n;save();render()}
+ else if(a==='dup'){const l={id:uid(),n:L().n+' (copia)',ids:[...L().ids]};D.lists.push(l);save();go({v:'list',l:l.id})}
+ else if(a==='dellist'){D.lists=D.lists.filter(l=>l.id!==V.l);save();go({v:'home'})}
+ else if(a==='new')go({...V,v:'form',id:''});
+ else if(a==='edit')go({...V,v:'form',id:i});
+ else if(a==='pick')go({...V,v:'pick'});
+ else if(a==='add'){L().ids.push(i);save();render()}
+ else if(a==='back'){if(V.v==='song'&&lock){lock.release().catch(()=>{});lock=null}go(toList())}
+ else if(a==='band'){document.getElementById('b').value=i;document.getElementById('sg').innerHTML=''}
+ else if(a==='savesong'){const t=cap(val('t')),b=cap(val('b'));if(!t||!b)return say('Escribe el nombre de la canción y la banda.');const id=V.id||uid();D.songs[id]={t,b,l:val('l')};if(!V.id&&V.l)L().ids.push(id);save();go(toList())}
+ else if(a==='play'){go({...V,v:'song',k});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
+ else if(a==='step'){V.k+=k;render()}
+ else if(a==='size'){D.cfg.size=Math.min(64,Math.max(14,D.cfg.size+k));save();const y=document.getElementById('lyr')?.scrollTop;render();if(y)document.getElementById('lyr').scrollTop=y}
+ else if(a==='export'){const t=document.getElementById('bk');t.value=JSON.stringify(D);t.select();navigator.clipboard?.writeText(t.value).then(()=>say('Respaldo copiado.')).catch(()=>say('Mantén presionado el texto y cópialo.'))}
+ else if(a==='import'){try{const d=JSON.parse(val('bk'));if(!valid(d))throw 0;D=d;canSave=true;warn='';save();go({v:'home'})}catch(x){say('Ese texto no es un respaldo válido. Pégalo completo.')}}
+});
+app.addEventListener('input',e=>{const id=e.target.id;if((id==='t'||id==='b')&&!e.isComposing)capField(e.target);if(id==='b')suggest();if(id==='bg'||id==='fg'){D.cfg[id]=e.target.value;save();const p=document.getElementById('pv');p.style.background=D.cfg.bg;p.style.color=D.cfg.fg}});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+</script></body></html>
