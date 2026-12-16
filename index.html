@@ -54,7 +54,7 @@ function render(){
   o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>${V.l?h(L().n):'Todas las canciones'}</h1>`;
   o+=`<p>${a.length} canciones${a.length?': '+Object.entries(bands).map(([b,n])=>h(b)+' ('+n+')').join(', '):''}</p>`;
   o+=a.map((i,k)=>`<div class="item"><button class="name" data-a="play" data-i="${k}">${name(i)}</button>${V.l&&V.edit?btn('up','↑',k)+btn('down','↓',k)+del('remove',k,'Quitar'):''}${V.edit?btn('edit','✎',i)+(V.l?'':del('delsong',i,'🗑')):''}</div>`).join('');
-  o+=`<div class="row">${btn('new','Nueva canción','','main')}${V.l?btn('pick','Agregar guardada'):''}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div>`;
+  o+=`<div class="row">${btn('new','Nueva canción','','main')}${btn('receive','Recibir canción')}${V.l?btn('pick','Agregar guardada'):''}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div>`;
   if(V.l&&V.edit)o+='<input id="rn" value="'+h(L().n)+'" aria-label="Nombre del setlist">'+`<div class="row">${btn('rename','Cambiar nombre')}${btn('dup','Duplicar')}${del('dellist','','Borrar setlist')}</div>`;
  }else if(v==='pick'){
   const free=Object.keys(D.songs).filter(i=>!L().ids.includes(i));
@@ -62,9 +62,11 @@ function render(){
   o+=free.map(i=>`<div class="item"><button class="name" data-a="add" data-i="${i}">${name(i)}</button></div>`).join('')||'<p>No quedan canciones por agregar. Crea una nueva.</p>';
  }else if(v==='form'){
   const s=D.songs[V.id]||{t:'',b:'',l:''};
-  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}</div>`;
+  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}${V.id?btn('share','Compartir canción'):''}</div>`;
  }else if(v==='cfg'){
   o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>Ajustes de letra</h1><p>Tamaño: ${D.cfg.size} px</p><div class="row">${btn('size','A−',-2)}${btn('size','A+',2)}</div><label>Color de fondo<input type="color" id="bg" value="${D.cfg.bg}"></label><label>Color de letra<input type="color" id="fg" value="${D.cfg.fg}"></label><p id="pv" style="padding:16px;background:${D.cfg.bg};color:${D.cfg.fg};font-size:${D.cfg.size}px">Así se verá tu letra</p><h1>Respaldo</h1><p>Copia el texto y guárdalo en tus notas. Para recuperar, pégalo aquí.</p><textarea id="bk" rows="4" aria-label="Respaldo"></textarea><div class="row">${btn('export','Generar y copiar')}${del('import','','Restaurar')}</div><p id="msg"></p>`;
+ }else if(v==='receive'){
+  o+=`<h1>Recibir canción</h1><p>Copia el mensaje completo que te mandaron y pégalo aquí.</p><textarea id="rc" rows="10" aria-label="Canción recibida"></textarea><p id="msg"></p><div class="row">${btn('addrc','Agregar canción','','main')}${btn('back','Cancelar')}</div>`;
  }else{
   const a=ids(),s=D.songs[a[V.k]];
   o=`<div id="stage" style="background:${D.cfg.bg};color:${D.cfg.fg}"><header>${btn('back','‹ Lista')}<span><b>${h(s.t)}</b><br>${h(s.b)} · ${V.k+1}/${a.length}</span>${btn('size','A−',-2)}${btn('size','A+',2)}</header><div id="lyr" style="font-size:${D.cfg.size}px">${h(s.l||'Sin letra todavía. Agrégala con “Ordenar y editar”.')}</div><footer><button data-a="step" data-i="-1" ${V.k?'':'disabled'}>‹ Anterior</button><button data-a="step" data-i="1" ${V.k<a.length-1?'':'disabled'}>Siguiente ›</button></footer></div>`;
@@ -104,6 +106,14 @@ app.addEventListener('click',e=>{
  else if(a==='pick')go({...V,v:'pick'});
  else if(a==='add'){L().ids.push(i);save();render()}
  else if(a==='back'){if(V.v==='song'&&lock){lock.release().catch(()=>{});lock=null}go(toList())}
+ else if(a==='receive')go({...V,v:'receive'});
+ else if(a==='share'){const s=D.songs[V.id],text='Canción para Setlist. Copia todo este mensaje y pégalo en “Recibir canción”.\n\n'+JSON.stringify({t:s.t,b:s.b,l:s.l});
+  const copy=()=>navigator.clipboard.writeText(text).then(()=>alert('Canción copiada. Pégala en un mensaje.')).catch(()=>alert('No se pudo compartir.'));
+  if(navigator.share)navigator.share({text}).catch(x=>{if(x.name!=='AbortError')copy()});else copy()}
+ else if(a==='addrc'){let c;try{const x=val('rc');c=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1));if(!c.t||!c.b)throw 0}catch(x){return say('No se reconoce la canción. Copia el mensaje completo.')}
+  const key=o=>(o.t+'|'+o.b).toLowerCase();let id=Object.keys(D.songs).find(k=>key(D.songs[k])===key(c));const had=!!id;
+  if(!had){id=uid();D.songs[id]={t:cap(String(c.t)),b:cap(String(c.b)),l:String(c.l||'')}}
+  if(V.l&&!L().ids.includes(id))L().ids.push(id);save();go(toList());if(had)alert('Ya tenías esa canción. Se conservó tu versión.')}
  else if(a==='band'){document.getElementById('b').value=i;document.getElementById('sg').innerHTML=''}
  else if(a==='savesong'){const t=cap(val('t')),b=cap(val('b'));if(!t||!b)return say('Escribe el nombre de la canción y la banda.');const id=V.id||uid();D.songs[id]={t,b,l:val('l')};if(!V.id&&V.l)L().ids.push(id);save();go(toList())}
  else if(a==='play'){go({...V,v:'song',k});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
