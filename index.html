@@ -62,7 +62,7 @@ function render(){
   o+=free.map(i=>`<div class="item"><button class="name" data-a="add" data-i="${i}">${name(i)}</button></div>`).join('')||'<p>No quedan canciones por agregar. Crea una nueva.</p>';
  }else if(v==='form'){
   const s=D.songs[V.id]||{t:'',b:'',l:''};
-  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}${V.id?btn('share','Compartir canción'):''}</div>`;
+  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><div class="row">${btn('gsearch','Buscar letra en Google')}${btn('paste','Pegar letra')}</div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}${V.id?btn('share','Compartir canción'):''}</div>`;
  }else if(v==='cfg'){
   o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>Ajustes de letra</h1><p>Tamaño: ${D.cfg.size} px</p><div class="row">${btn('size','A−',-2)}${btn('size','A+',2)}</div><label>Color de fondo<input type="color" id="bg" value="${D.cfg.bg}"></label><label>Color de letra<input type="color" id="fg" value="${D.cfg.fg}"></label><p id="pv" style="padding:16px;background:${D.cfg.bg};color:${D.cfg.fg};font-size:${D.cfg.size}px">Así se verá tu letra</p><h1>Respaldo</h1><p>Copia el texto y guárdalo en tus notas. Para recuperar, pégalo aquí.</p><textarea id="bk" rows="4" aria-label="Respaldo"></textarea><div class="row">${btn('export','Generar y copiar')}${del('import','','Restaurar')}</div><p id="msg"></p>`;
  }else if(v==='receive'){
@@ -106,6 +106,8 @@ app.addEventListener('click',e=>{
  else if(a==='pick')go({...V,v:'pick'});
  else if(a==='add'){L().ids.push(i);save();render()}
  else if(a==='back'){if(V.v==='song'&&lock){lock.release().catch(()=>{});lock=null}go(toList())}
+ else if(a==='gsearch'){const q=[val('t'),val('b'),'lyrics'].filter(Boolean).join(' ');if(!val('t'))return say('Escribe primero el nombre de la canción.');window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
+ else if(a==='paste'){navigator.clipboard.readText().then(x=>{x=x.replace(/\r\n/g,'\n').trim();if(!x)return say('No hay nada copiado.');document.getElementById('l').value=x;say('')}).catch(()=>say('No se pudo pegar. Mantén presionado el cuadro de letra y elige Pegar.'))}
  else if(a==='receive')go({...V,v:'receive'});
  else if(a==='share'){const s=D.songs[V.id],text='Canción para Setlist. Copia todo este mensaje y pégalo en “Recibir canción”.\n\n'+JSON.stringify({t:s.t,b:s.b,l:s.l});
   const copy=()=>navigator.clipboard.writeText(text).then(()=>alert('Canción copiada. Pégala en un mensaje.')).catch(()=>alert('No se pudo compartir.'));
