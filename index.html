@@ -237,23 +237,26 @@ const events=()=>[...(D.gigs||[])].sort((a,b)=>a.when.localeCompare(b.when))
 const future=()=>{const {recent,upcoming}=lineup();return recent.concat(upcoming)}
 const playlist=g=>D.lists.find(l=>l.id===g.list)
 const stamp=g=>pretty(g.when.slice(0,10))+' · '+g.when.slice(11)
-const validGig=(g,d)=>g&&typeof g.id==='string'&&typeof g.place==='string'&&typeof g.when==='string'&&/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(g.when)&&Number.isFinite(+new Date(g.when))&&d.lists.some(l=>l.id===g.list)
+const validGig=(g,d)=>g&&typeof g.id==='string'&&typeof g.place==='string'&&typeof g.when==='string'&&/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(g.when)&&Number.isFinite(+new Date(g.when))&&(g.song?!!(d.songs&&d.songs[g.song]):d.lists.some(l=>l.id===g.list))
 const validAgenda=d=>d.gigs===undefined||Array.isArray(d.gigs)&&d.gigs.every(g=>validGig(g,d))
 function gigCard(g){
- const l=playlist(g)
- return `<div class="gig"><button data-a="open" data-i="${h(l.id)}"><span class="tag">${stamp(g)}</span><b>${h(l.n)}</b><small>${h(g.place||'Lugar por definir')}</small></button>${btn('gig','Editar',g.id,'clear')}</div>`
+ const l=playlist(g),one=g.song&&D.songs[g.song]
+ return `<div class="gig"><button data-a="${one?'one':'open'}" data-i="${h(one?g.song:l.id)}"><span class="tag">${stamp(g)}</span><b>${h(one?one.t:l.n)}</b><small>${h(g.place||'Lugar por definir')}</small></button>${btn('gig','Editar',g.id,'clear')}</div>`
 }
 function featured(){
  const {recent,upcoming}=lineup(),g=recent[0]||upcoming[0],l=g&&playlist(g)
  if(!g)return `<section class="hero noDates"><div class="art" aria-hidden="true">${wave}</div><div class="tag">Próximo toquín</div>
  <h1>¿Cuándo tocamos?</h1><p>Aún no hay fechas agendadas.</p>
- <div class="row">${btn('gig','＋ Agendar toquín')}${btn('agenda','Calendario','','ghost')}</div></section>`
+ <div class="row">${btn('gig','＋ Agendar presentación')}${btn('agenda','Calendario','','ghost')}</div></section>`
  const label=recent.length?(g.when.startsWith(today())?'Toquín de hoy':'Toquín de anoche'):'Próximo toquín'
  const next=recent.length&&upcoming.length?'<div class="nextDate"><div class="tag">Próximo toquín</div>'+gigCard(upcoming[0])+'</div>':''
- const count=l.ids.filter(i=>D.songs[i].l.trim()).length
+ const one=g.song&&D.songs[g.song]
+ const count=one?(one.l.trim()?1:0):l.ids.filter(i=>D.songs[i].l.trim()).length
+ const info=one?h(one.b)+' · '+(count?'Letra guardada':'Sin letra'):count+' de '+l.ids.length+' letras guardadas'
+ const acts=one?btn('one','▶︎ Ver letra',g.song):(l.ids.length?btn('start','▶︎ Iniciar show',l.id):'')+btn('open','Ver playlist',l.id,'ghost')
  return `<div class="hero"><div class="art">${wave}</div><div class="tag">${label}</div>
- <strong class="stamp">${stamp(g)}</strong><h1>${h(l.n)}</h1><p>${g.place?h(g.place)+'<br>':''}${count} de ${l.ids.length} letras guardadas</p>
- <div class="row">${l.ids.length?btn('start','▶︎ Iniciar show',l.id):''}${btn('open','Ver playlist',l.id,'ghost')}${btn('gig','Editar',g.id,'ghost')}</div></div>${next}<div class="between">${btn('agenda','Calendario')}${btn('gig','＋ Agendar toquín','','main')}</div>`
+ <strong class="stamp">${stamp(g)}</strong><h1>${h(one?one.t:l.n)}</h1><p>${g.place?h(g.place)+'<br>':''}${info}</p>
+ <div class="row">${acts}${btn('gig','Editar',g.id,'ghost')}</div></div>${next}<div class="between">${btn('agenda','Calendario')}${btn('gig','＋ Agendar presentación','','main')}</div>`
 }
 function calendar(){
  const day=V.day,d=atNoon(day),year=d.getFullYear(),month=d.getMonth()
@@ -267,29 +270,42 @@ function calendar(){
  const chosen=all.filter(g=>g.when.startsWith(day))
  return `<div class="between">${btn('home','‹ Inicio')}${btn('day','Hoy',today(),'clear')}</div><h1>Calendario</h1>
  <div class="columns"><div class="month"><div class="between">${btn('month','‹',-1)}<b>${pretty(day,{month:'long',year:'numeric'})}</b>${btn('month','›',1)}</div><div class="grid">${grid}</div></div>
- <div><h2>${pretty(day,{weekday:'long',day:'numeric',month:'long'})}</h2>${chosen.map(gigCard).join('')||'<p>Sin toquines este día.</p>'}${btn('gig','＋ Agendar toquín','','main')}
+ <div><h2>${pretty(day,{weekday:'long',day:'numeric',month:'long'})}</h2>${chosen.map(gigCard).join('')||'<p>Sin toquines este día.</p>'}${btn('gig','＋ Agendar presentación','','main')}
  <h2>Toquines recientes y próximos</h2>${future().map(gigCard).join('')||'<p>Sin fechas pendientes.</p>'}</div></div>`
 }
 function gigEditor(){
  const g=events().find(x=>x.id===V.id),day=g?.when.slice(0,10)||V.day||today()
- return `<div class="between">${btn('cancelGig','Cancelar')}${g?btn('deleteGig','Eliminar','','clear'):''}</div><h1>${g?'Editar':'Agendar'} toquín</h1>
+ return `<div class="between">${btn('cancelGig','Cancelar')}${g?btn('deleteGig','Eliminar','','clear'):''}</div><h1>${g?'Editar':'Agendar'} presentación</h1>
  <form id="gigForm"><label>Fecha<input id="date" required type="date" min="1000-01-01" max="9999-12-31" value="${day}"></label>
  <label>Hora local<input type="time" required id="time" value="${g?.when.slice(11)||'21:00'}"></label>
  <label>Lugar (opcional)<input id="place" maxlength="100" placeholder="Foro, bar o ciudad" value="${h(g?.place||'')}"></label>
- <label>Playlist<select id="playlist">${D.lists.map(l=>`<option value="${h(l.id)}" ${l.id===(g?.list||V.list)?'selected':''}>${h(l.n)} · ${l.ids.length} canciones</option>`).join('')}<option value="">＋ Crear playlist</option></select></label>
- <input id="fresh" placeholder="Nombre de la playlist" ${D.lists.length?'hidden':''}><button class="main">Guardar toquín</button></form>`
+ <label>Playlist o canción<select id="playlist">${D.lists.map(l=>`<option value="${h(l.id)}" ${!g?.song&&l.id===(g?.list||V.list)?'selected':''}>${h(l.n)} · ${l.ids.length} canciones</option>`).join('')}<option value="__song" ${g?.song?'selected':''}>Seleccionar canción…</option><option value="">＋ Crear playlist</option></select></label>
+ <div id="songPick" ${g?.song?'':'hidden'}><input id="songq" type="search" autocomplete="off" placeholder="Buscar por título o artista" aria-label="Buscar canción guardada"><input id="songid" type="hidden" value="${h(g?.song||'')}"><p id="songNote" role="status"></p><div id="songHits"></div></div>
+ <input id="fresh" placeholder="Nombre de la playlist" ${D.lists.length?'hidden':''}><button class="main">Guardar presentación</button></form>`
 }
-document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='playlist')document.getElementById('fresh').hidden=!!e.target.value})
+const flat=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function songPick(){
+ const hits=document.getElementById('songHits');if(!hits)return
+ const q=flat(val('songq')),cur=val('songid'),note=document.getElementById('songNote')
+ note.textContent=cur&&D.songs[cur]?'Elegida: '+D.songs[cur].t+' · '+D.songs[cur].b:'Toca una canción para elegirla.'
+ const found=Object.keys(D.songs).filter(i=>!q||flat(D.songs[i].t+' '+D.songs[i].b).includes(q)).sort((a,b)=>D.songs[a].t.localeCompare(D.songs[b].t)).slice(0,8)
+ hits.innerHTML=found.map(i=>`<div class="item"><button type="button" class="name" data-a="pickone" data-i="${h(i)}"><b>${h(D.songs[i].t)}${i===cur?' ✓':''}</b><small>${h(D.songs[i].b)}</small></button></div>`).join('')||'<p>No hay canciones guardadas con ese nombre.</p>'
+}
+document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='playlist'){const v=e.target.value;document.getElementById('fresh').hidden=!!v;document.getElementById('songPick').hidden=v!=='__song';if(v==='__song')songPick()}})
+document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='songq')songPick()})
+document.getElementById('app').addEventListener('click',e=>{const el=e.target.closest('[data-a=pickone]');if(!el)return;document.getElementById('songid').value=el.dataset.i;songPick()})
 document.getElementById('app').addEventListener('submit',e=>{
  if(e.target.id!=='gigForm')return
  e.preventDefault()
- let list=val('playlist')
- if(!list&&!val('fresh'))return document.getElementById('fresh').focus()
+ let list=val('playlist'),song=''
+ if(list==='__song'){song=val('songid');list=''
+  if(!song||!D.songs[song]){songPick();document.getElementById('songNote').textContent='Elige una canción de la lista antes de guardar.';return document.getElementById('songq').focus()}
+ }else if(!list&&!val('fresh'))return document.getElementById('fresh').focus()
  const day=val('date'),next=JSON.parse(JSON.stringify(D))
- if(!list){list=uid();next.lists.push({id:list,n:val('fresh'),ids:[]})}
- const g={id:V.id||uid(),when:day+'T'+val('time'),place:val('place'),list}
+ if(!list&&!song){list=uid();next.lists.push({id:list,n:val('fresh'),ids:[]})}
+ const g={id:V.id||uid(),when:day+'T'+val('time'),place:val('place'),...(song?{song}:{list})}
  next.gigs=[...(next.gigs||[]).filter(x=>x.id!==g.id),g]
- if(!validAgenda(next))return alert('Revisa fecha, hora y playlist.')
+ if(!validAgenda(next))return alert('Revisa fecha, hora y playlist o canción.')
  try{if(!canSave)throw Error();localStorage.setItem(KEY,JSON.stringify(next))}catch{return alert('No se pudo guardar en este dispositivo.')}
  D=next;go({v:'calendar',day})
 })
@@ -351,7 +367,7 @@ function applyOrder(action,key){
  app.querySelector('[data-a=sortPanel]').focus({preventScroll:true})
 }
 
-const ids=()=>V.l?L().ids:repertoire();
+const ids=()=>V.one?[V.one]:V.l?L().ids:repertoire();
 const name=id=>{const s=D.songs[id];return `<b>${h(s.t)}</b><small>${h(s.b)}</small>`};
 
 let statusText='Conexión sin verificar';
@@ -366,8 +382,8 @@ function rehearsal(){
  ['Encuentra una letra','Para traer una canción nueva de internet, elige dónde buscar.',lesson('local','Buscar entre mis canciones','')+lesson('web','Buscar letra en línea','')],
  ['Encuentra una letra','Elige la versión de Umbral. Después podrás corregir los datos.',`<div class="between"><div><b>Marea roja</b><br>Umbral</div>${lesson('next','Importar')}</div><div class="between"><div><b>Marea roja</b><br>Bruma</div>${lesson('other','Importar','')}</div>`],
  ['Arma tu playlist','Revisa el título y guarda la canción en Metal Night.',`<label>Título<input id="practiceName" maxlength="55" value="${h(V.title||'Marea roja')}"></label><small>Umbral · Vista previa</small><p>Cuando el puerto se quedó sin luz<br>el faro encendió la bahía.</p><label>Guardar en<select id="practiceList"><option>Solo en mi repertorio</option><option>Metal Night</option></select></label>${lesson('save','Guardar canción')}`],
- ['Agenda el toquín','Ya tienes dos canciones en Metal Night. Vincula la playlist con la fecha para abrirla desde Inicio.',lesson('next','＋ Agendar toquín')],
- ['Agenda el toquín','Elige Metal Night para el show de mañana.',`<b>Mañana · 21:00</b><p>Foro Centro · Mérida</p><label>Playlist<select id="practiceGig"><option value="">Elegir playlist</option><option>Acústico</option><option>Metal Night</option></select></label>${lesson('gig','Guardar toquín')}`],
+ ['Agenda el toquín','Ya tienes dos canciones en Metal Night. Vincula la playlist con la fecha para abrirla desde Inicio.',lesson('next','＋ Agendar presentación')],
+ ['Agenda el toquín','Elige Metal Night para el show de mañana.',`<b>Mañana · 21:00</b><p>Foro Centro · Mérida</p><label>Playlist<select id="practiceGig"><option value="">Elegir playlist</option><option>Acústico</option><option>Metal Night</option></select></label>${lesson('gig','Guardar presentación')}`],
  ['Sal al escenario','Desde Inicio puedes abrir el show del día con un toque.',`<small>PRÓXIMO TOQUÍN</small><h2>Foro Centro</h2><p>Mañana · 21:00<br>Metal Night · 2 canciones</p>${lesson('next','▶ Iniciar show')}`],
  ['Cambia de canción','Tú marcas el ritmo. Toca Siguiente para pasar al segundo tema.',`<small>La señal · Umbral · 1/2</small><h2>Bajo antenas oxidadas<br>una voz cruzó el canal.</h2>${lesson('next','Siguiente ›')}`],
  ['¡Ensayo completo!','Ya llegaste a la segunda canción. Tu repertorio y tu calendario siguen intactos.',`<small>UMBRAL · 2/2</small><h2>${h(V.title||'Marea roja')}</h2><p>Cuando el puerto se quedó sin luz<br>el faro encendió la bahía.</p>${lesson('home','Volver a Inicio')}`]
@@ -408,7 +424,7 @@ const chapters=[
 ['form','gsearch','Busca versiones en línea con los datos que escribiste.'],
 ['form','summary','En Opciones manuales puedes abrir Google, pegar texto o cargar un TXT o LRC.'],
 ['home','batch','Carga varios archivos TXT o LRC juntos y revisa la selección antes de guardarla.'],
-['list','receive','Pega el mensaje que otro usuario de Setly te compartió para agregar su canción.']
+['form','receive','En Nueva canción, toca Recibir canción de un amigo y pega el mensaje que otro usuario de Setly te compartió.']
 ]],
 ['Importar letras',[
 ['home','web','Busca una letra nueva sin salir de Setly. Necesitas internet para consultar versiones.'],
@@ -629,14 +645,14 @@ function render(){
  }else if(v==='quiz'){o+=quizView()}else if(v==='calendar'){o+=calendar()}else if(v==='gig'){o+=gigEditor()}else if(v==='list'){
   const a=ids(),missing=a.filter(i=>!D.songs[i].l.trim()).length;
   o+=`<div class="between">${btn('home','‹ Inicio')}${btn('toggle',V.edit?'Listo':V.l?'Ordenar y editar':'Editar canciones')}</div><h1 style="margin-top:16px">${V.l?h(L().n):'Todas las canciones'}</h1>`;
-  if(V.l)o+=`<div class="row">${a.length?btn('start','▶ Iniciar show',V.l,'main'):''}${btn('gig','Agendar toquín')}</div>`;
+  if(V.l)o+=`<div class="row">${a.length?btn('start','▶ Iniciar show',V.l,'main'):''}${btn('gig','Agendar presentación')}</div>`;
   o+=`<div class="pair quick">${V.l?btn('pick','＋ Del repertorio'):btn('new','＋ Nueva canción')}${btn('web','Buscar letra en línea','',V.l?'':'main')}</div>
   <input type="search" id="filter" placeholder="Título, artista o frase" aria-label="Buscar en esta lista">
   ${V.l?'':filterBar()}<div class="countline"><small id="count" role="status">${a.length} canciones · ${missing} sin letra</small></div>`;
   if(!a.length)o+=V.l?'<p>Agrega canciones del repertorio o busca una letra en línea.</p>':'<p>Tu repertorio está vacío. Busca una letra en línea o agrega una canción manualmente.</p>';
   if(V.l&&a.length>1&&!V.edit)o+='<small>Arrastra ≡ para cambiar el orden. Se guarda al soltar.</small>';
   o+=a.map((i,k)=>`<div class="item track"><button class="name" data-a="play" data-i="${k}">${name(i)}${!D.songs[i].l.trim()?'<small class="absent">Sin letra</small>':''}</button>${V.l&&a.length>1&&!V.edit?`<button class="grip" aria-label="Mover ${h(D.songs[i].t)}" data-index="${k}">≡</button>`:''}${V.l&&V.edit?btn('up','↑',k)+btn('down','↓',k)+del('remove',k,'Quitar'):''}${V.edit?shareBtn(i)+btn('edit','✎',i)+(V.l?'':del('delsong',i,'🗑')):V.l?'':shareBtn(i)}</div>`).join('');
-  o+=`<div class="row">${btn('batch','Importar archivos')}${V.l?btn('new','Nueva canción'):''}${btn('receive','Recibir canción')}</div>`;
+  o+=`<div class="row">${btn('batch','Importar archivos')}${V.l?btn('new','Nueva canción'):''}</div>`;
   if(V.l&&V.edit)o+='<input id="rn" value="'+h(L().n)+'" aria-label="Nombre del setlist">'+`<div class="row">${btn('rename','Cambiar nombre')}${btn('dup','Duplicar')}${del('dellist','','Borrar setlist')}</div>`;
  }else if(v==='pick'){
   const free=repertoire().filter(i=>!L().ids.includes(i));
@@ -647,12 +663,12 @@ function render(){
   o+=`<h1>Importar canciones</h1><p>Selecciona uno o varios TXT o LRC de tu repertorio. Usa el nombre <b>Banda - Título.txt</b> o las etiquetas de artista y título de un LRC.</p><p>Revisa los datos antes de guardar. Se quitarán las marcas de tiempo. Si ya tienes la canción, se conserva tu versión.</p><input type="file" multiple accept=".txt,.lrc" id="files"><p id="status" role="status"></p><div id="review"></div><div class="row">${btn('commit','Guardar selección','','main')}${btn('back','Cancelar')}</div>`;
  }else if(v==='form'){
   const s=D.songs[V.id]||{t:'',b:'',l:''};
-  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1>${V.id?`<div class="row">${btn('share','Compartir canción')}</div>`:''}<input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Artista o banda" value="${h(s.b)}"><div id="sg" class="row"></div><button class="main" style="width:100%;margin:10px 0" data-a="gsearch">Buscar letra en Setly</button><details ${V.id?'open':''}><summary>Opciones manuales</summary><div class="row">${btn('google','Abrir Google en otra pestaña')}${btn('paste','Pegar letra')}${btn('selectfile','Abrir TXT / LRC')}<input id="onefile" hidden type="file" accept=".txt,.lrc"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea>${btn('savesong','Guardar canción','','main')}</details><p id="msg"></p><div class="row">${btn('back','Cancelar')}</div>`;
+  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><div class="row">${V.id?btn('share','Compartir canción'):btn('receive','Recibir canción de un amigo')}</div><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Artista o banda" value="${h(s.b)}"><div id="sg" class="row"></div><button class="main" style="width:100%;margin:10px 0" data-a="gsearch">Buscar letra en Setly</button><details ${V.id?'open':''}><summary>Opciones manuales</summary><div class="row">${btn('google','Abrir Google en otra pestaña')}${btn('paste','Pegar letra')}${btn('selectfile','Abrir TXT / LRC')}<input id="onefile" hidden type="file" accept=".txt,.lrc"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea>${btn('savesong','Guardar canción','','main')}</details><p id="msg"></p><div class="row">${btn('back','Cancelar')}</div>`;
  }else if(v==='about'){
   o+=`<section class="about"><div class="row">${btn('cfg','‹ Ajustes')}</div>
   <h1>Acerca de Setly</h1>
   <header>${logo}<p>Tu repertorio, tus fechas y tus letras en el escenario.</p></header>
-  <dl><div><dt>Versión</dt><dd style="color:#ff916e">1.3.14</dd></div>
+  <dl><div><dt>Versión</dt><dd style="color:#ff916e">1.3.16</dd></div>
   <div><dt>Creación</dt><dd><time datetime="2026-12-16">16 de diciembre de 2026</time></dd></div>
   <div><dt>Última actualización</dt><dd><time datetime="2026-12-25">25 de diciembre de 2026</time></dd></div></dl>
   <h2>Créditos</h2><article><b>EvanNightmare</b><p>Idea original, primera versión y pruebas como vocalista.</p></article>
@@ -665,7 +681,7 @@ function render(){
   o+=`<h1>Recibir canción</h1><p>Copia el mensaje completo que te mandaron y pégalo aquí.</p><textarea id="rc" rows="10" aria-label="Canción recibida"></textarea><p id="msg"></p><div class="row">${btn('addrc','Agregar canción','','main')}${btn('back','Cancelar')}</div>`;
  }else{
   const a=ids(),s=D.songs[a[V.k]];
-  o=`<div id="stage" style="background:${D.cfg.bg};color:${D.cfg.fg}"><header>${btn('back','‹ Lista')}<span><b>${h(s.t)}</b><br>${h(s.b)} · ${V.k+1}/${a.length}</span>${btn('size','A−',-2)}${btn('size','A+',2)}</header><div id="lyr" style="font-size:${D.cfg.size}px">${h(s.l||'Sin letra todavía. Agrégala con “Ordenar y editar”.')}</div><footer><button data-a="step" data-i="-1" ${V.k?'':'disabled'}>‹ Anterior</button>${btn('find','Buscar')}<button data-a="step" data-i="1" ${V.k<a.length-1?'':'disabled'}>Siguiente ›</button></footer></div>`;
+  o=`<div id="stage" style="background:${D.cfg.bg};color:${D.cfg.fg}"><header>${btn('back',V.one?'‹ Volver':'‹ Lista')}<span><b>${h(s.t)}</b><br>${h(s.b)} · ${V.k+1}/${a.length}</span>${btn('size','A−',-2)}${btn('size','A+',2)}</header><div id="lyr" style="font-size:${D.cfg.size}px">${h(s.l||'Sin letra todavía. Agrégala con “Ordenar y editar”.')}</div><footer><button data-a="step" data-i="-1" ${V.k?'':'disabled'}>‹ Anterior</button>${btn('find','Buscar')}<button data-a="step" data-i="1" ${V.k<a.length-1?'':'disabled'}>Siguiente ›</button></footer></div>`;
  }
  app.innerHTML=o+'<dialog id="finder"></dialog>';
  if(V.v==='list'&&V.missing&&!V.l)document.getElementById('filter').dispatchEvent(new Event('input',{bubbles:true}));
@@ -702,11 +718,11 @@ function paint(x){
 function restoreScreen(s){
  if(!s)return paint({v:'home'});
  let x={...s.view};
- if((x.l&&!D.lists.some(l=>l.id===x.l))||(x.v==='form'&&x.id&&!D.songs[x.id])||(x.v==='gig'&&x.id&&!events().some(g=>g.id===x.id))){
+ if((x.l&&!D.lists.some(l=>l.id===x.l))||(x.one&&!D.songs[x.one])||(x.v==='form'&&x.id&&!D.songs[x.id])||(x.v==='gig'&&x.id&&!events().some(g=>g.id===x.id))){
   depth=0;return paint({v:'home'})
  }
  if(x.v==='song'){
- const seq=x.l?D.lists.find(l=>l.id===x.l).ids:repertoire();
+ const seq=x.one?[x.one]:x.l?D.lists.find(l=>l.id===x.l).ids:repertoire();
  x.k=seq.indexOf(s.track);if(x.k<0){depth=0;return paint({v:'list',l:x.l})}
  }
  paint(x);if(x.v==='guide')return;
@@ -754,6 +770,7 @@ function go(x){
  if(x.v==='home'&&cursor){rewind(cursor,()=>{depth=0;paint(x)});return}
  if(V.v==='calendar'&&x.v==='calendar'){paint(x);return}
  if(V.v==='about'&&x.v==='cfg'&&stack[cursor-1]?.view.v==='cfg'){history.back();return}
+ if(V.v==='receive'&&x.v==='list'&&stack[cursor-1]?.view.v==='form'&&stack[cursor-2]?.view.v==='list'&&stack[cursor-2].view.l===x.l){rewind(2,()=>paint(x));return}
  if(['form','gig','receive','batch'].includes(V.v)&&['list','calendar'].includes(x.v)){
  const prior=stack[cursor-1]?.view;
  if(prior?.v===x.v&&prior.l===x.l){rewind(1,()=>paint(x));return}
@@ -818,6 +835,7 @@ app.addEventListener('click',e=>{
  else if(a==='home')go({v:'home'});
  else if(a==='newlist'){const n=val('nl');if(!n)return document.getElementById('nl').focus();const l={id:uid(),n,ids:[]};D.lists.push(l);save();go({v:'list',l:l.id})}
  else if(a==='open')go({v:'list',l:i});
+ else if(a==='one'){go({v:'song',one:i,k:0});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
  else if(a==='all')go({v:'list',l:''});
  else if(a==='artv'){
  showBand(!document.getElementById('emblem').classList.contains('expanded'))
@@ -828,7 +846,7 @@ app.addEventListener('click',e=>{
  else if(a==='toggle'){const q=document.getElementById('filter').value;V.edit=!V.edit;render();const f=document.getElementById('filter');f.value=q;f.dispatchEvent(new Event('input',{bubbles:true}))}
  else if(a==='up'||a==='down'){const x=L().ids,j=k+(a==='up'?-1:1);if(j<0||j>=x.length)return;[x[k],x[j]]=[x[j],x[k]];save();render()}
  else if(a==='remove'){L().ids.splice(k,1);save();render()}
- else if(a==='delsong'){delete D.songs[i];D.lists.forEach(l=>l.ids=l.ids.filter(x=>x!==i));save();render()}
+ else if(a==='delsong'){if(events().some(g=>g.song===i)){armed='';render();return alert('Esta canción está agendada en una presentación. Cambia o elimina esa fecha primero.')}delete D.songs[i];D.lists.forEach(l=>l.ids=l.ids.filter(x=>x!==i));save();render()}
  else if(a==='rename'){L().n=val('rn')||L().n;save();render()}
  else if(a==='dup'){const l={id:uid(),n:L().n+' (copia)',ids:[...L().ids]};D.lists.push(l);save();go({v:'list',l:l.id})}
  else if(a==='dellist'){if(events().some(g=>g.list===V.l))return alert('Esta playlist tiene fechas en el calendario. Cambia o elimina esas fechas primero.');D.lists=D.lists.filter(l=>l.id!==V.l);save();go({v:'home'})}
@@ -837,8 +855,8 @@ app.addEventListener('click',e=>{
  else if(a==='pick')go({...V,v:'pick'});
  else if(a==='add'){L().ids.push(i);save();render()}
  else if(a==='back'){
- if(V.v==='song'&&stack[cursor-1]?.view.v!=='list')paint(toList());
- else if(cursor)history.back();else paint(toList())
+ if(V.v==='song'&&!V.one&&stack[cursor-1]?.view.v!=='list')paint(toList());
+ else if(cursor)history.back();else paint(V.one?{v:'home'}:toList())
  }
  else if(a==='selectfile')document.getElementById('onefile').click()
  else if(a==='gsearch'){online=true;const q=val('t');if(!q){document.getElementById('t').focus();return say('Escribe el título de la canción.')}finder(q,val('b'));lookup()}
@@ -903,7 +921,7 @@ function finder(q='',artist=''){
  const field=document.getElementById('query');field.value=q;if(online){field.placeholder='Título de la canción';document.getElementById('artist').value=artist}results();if(!q)field.focus()
 }
 let selected=null,queryText='',artistText='',versionScroll=0;
-const client={'Lrclib-Client':'Setly/1.3.14 (https://joel-arjonaa.github.io/Setlist/)'};
+const client={'Lrclib-Client':'Setly/1.3.16 (https://joel-arjonaa.github.io/Setlist/)'};
 function google(q){
  if(!q)return alert('Escribe un título o artista para buscar.');
  window.open('https://www.google.com/search?q='+encodeURIComponent(q+' letra lyrics'),'_blank','noopener,noreferrer')
@@ -1214,7 +1232,7 @@ if(new URLSearchParams(location.search).get('tutorial')==='1'&&V.v==='home'){
 window.addEventListener('hashchange',openBand);
 if('serviceWorker' in navigator && location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async reg=>{
- const key='setly-'+reg.scope+'1.3.14';
+ const key='setly-'+reg.scope+'1.3.16';
  if((await caches.keys()).includes(key)&&await (await caches.open(key)).match(reg.scope))statusText='Disponible sin conexión';
  }).catch(()=>{}).finally(()=>{const n=document.getElementById('offline');if(n)n.textContent=statusText})
 }
