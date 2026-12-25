@@ -201,6 +201,21 @@ body:has(#coach){overflow:hidden}
 .hero.noDates p{max-width:70%;line-height:1.5}
 @media(max-width:460px){.hero.noDates h1{max-width:80%}.hero.noDates p{max-width:82%}}
 .nextDate{margin-top:-10px}.nextDate .gig b{overflow-wrap:anywhere}
+</style><style>
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}
+.qmode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid #38383d;height:auto;min-height:64px;white-space:normal}
+.qmode small{font-weight:400}
+.qmode[aria-pressed=true]{border-color:var(--tape);background:#2a1a16}
+.qcard{background:#1a1a1f;border:1px solid #38383d;border-radius:16px;padding:16px 18px;margin:12px 0}
+.qverse{font-family:Georgia,serif;font-size:19px;line-height:1.65;color:var(--fg);margin:8px 0 0}
+#qopts{display:grid;gap:8px}
+.qopt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;min-height:52px;white-space:normal;border:1px solid #38383d;background:#1a1a1f;width:100%}
+.qopt small{font-weight:400}
+.qopt.ok{background:#16351f;border-color:#3f9b5b}.qopt.bad{background:#3b1a1a;border-color:#d05a5a}
+#qfb{min-height:24px;margin:12px 0 6px;font-weight:600}
+#qscope{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #38383d;background:#1a1a1f;color:var(--fg)}
+.ensayo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:32px}
+.qbig{font-size:34px;font-weight:780;color:var(--fg);margin:6px 0}
 </style></head><body><div id="app"></div>
 <script>
 const pad=n=>String(n).padStart(2,'0')
@@ -510,6 +525,94 @@ function guidePage(n){
 }
 window.addEventListener('resize',()=>document.getElementById('coach')?.align());
 
+const Q={mode:1,scope:'all',st:'menu',qs:[],i:0,score:0,miss:[],picked:null};
+const qr=a=>a[Math.floor(Math.random()*a.length)];
+const qsh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const qmiss=()=>(D.quiz&&D.quiz.miss)||{};
+const qkey=id=>(D.songs[id].t+'|'+D.songs[id].b).toLowerCase();
+function qwins(id){
+ const s=D.songs[id];if(!s||!s.l)return null;
+ const st=String(s.l).replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(b=>b.split('\n').map(x=>x.trim()).filter(x=>x&&!/^\[.*\]$/.test(x)));
+ let w=[];st.forEach(b=>{for(let k=0;k+4<=b.length;k++)w.push(b.slice(k,k+4))});
+ if(!w.length){const all=st.flat();for(let k=0;k+4<=all.length;k++)w.push(all.slice(k,k+4))}
+ return w.length?w:null
+}
+const qall=()=>Object.keys(D.songs).filter(id=>qwins(id));
+function qpool(){
+ const ids=Q.scope==='all'?Object.keys(D.songs):Q.scope==='weak'?Object.keys(qmiss()):((D.lists.find(l=>l.id===Q.scope)||{ids:[]}).ids);
+ return ids.filter(id=>D.songs[id]&&qwins(id))
+}
+function qbuild(){
+ const pool=qpool(),all=qall();let bag=[],order=[];
+ while(order.length<5){
+  if(!bag.length)bag=pool.slice();
+  const w=bag.map(id=>1+2*(qmiss()[id]||0));let r=Math.random()*w.reduce((a,b)=>a+b,0),k=0;
+  for(;k<bag.length-1;k++){r-=w[k];if(r<0)break}
+  order.push(bag.splice(k,1)[0])
+ }
+ return order.map(id=>{
+  const win=qr(qwins(id));
+  const others=qsh(pool.filter(o=>qkey(o)!==qkey(id))).concat(qsh(all.filter(o=>qkey(o)!==qkey(id)&&!pool.includes(o))));
+  const opts=[];
+  if(Q.mode===1){
+   const seen=new Set([qkey(id)]);opts.push({id,ok:1});
+   for(const o of others){if(opts.length>=4)break;if(seen.has(qkey(o)))continue;seen.add(qkey(o));opts.push({id:o,ok:0})}
+  }else{
+   const seen=new Set([win[3].toLowerCase()]);opts.push({t:win[3],ok:1});
+   for(const o of others){if(opts.length>=4)break;const l=qr(qr(qwins(o)));if(seen.has(l.toLowerCase()))continue;seen.add(l.toLowerCase());opts.push({t:l,ok:0})}
+  }
+  return{id,win,opts:qsh(opts)}
+ })
+}
+function quizView(){
+ const wk=Object.keys(qmiss()).filter(id=>D.songs[id]&&qwins(id)).length;
+ if(Q.scope==='weak'&&!wk)Q.scope='all';
+ if(Q.st==='menu'){
+  const lists=D.lists.map(l=>`<option value="${h(l.id)}" ${Q.scope===l.id?'selected':''}>${h(l.n)}</option>`).join('');
+  const n=qpool().length;
+  return `<div class="between">${btn('home','‹ Inicio')}</div><h1>Modo Ensayo</h1><p>Practica con las letras que ya guardaste. Cada ronda tiene 5 preguntas.</p>
+  <h2>Modo</h2><div class="qrow"><button data-a="qmode" data-i="1" class="qmode" aria-pressed="${Q.mode===1}"><b>Adivina la canción</b><small>Ves 4 líneas</small></button><button data-a="qmode" data-i="2" class="qmode" aria-pressed="${Q.mode===2}"><b>Completa el verso</b><small>Ves 3 líneas</small></button></div>
+  <h2>Qué practicar</h2><select id="qscope" aria-label="Qué practicar"><option value="all" ${Q.scope==='all'?'selected':''}>Todas mis canciones</option>${lists}${wk?`<option value="weak" ${Q.scope==='weak'?'selected':''}>Las que más fallo (${wk})</option>`:''}</select>
+  <p id="qnote" role="status">${n} ${n===1?'canción disponible':'canciones disponibles'} con al menos 4 líneas de letra.</p>${btn('qstart','Empezar ronda','','main')}`
+ }
+ if(Q.st==='end'){
+  const miss=Q.miss.map(id=>`<div class="item"><span class="name">${name(id)}</span></div>`).join('');
+  return `<div class="between">${btn('qmenu','‹ Trivia')}</div><h1>Resultado</h1><p class="qbig">${Q.score} de ${Q.qs.length}</p><p>${Q.score===Q.qs.length?'Ronda perfecta.':'Sigue repasando, cada ronda ayuda.'}</p>${miss?`<h2>Para repasar</h2>${miss}`:''}<div class="row">${btn('qstart','Otra ronda','','main')}${btn('qmenu','Cambiar modo o playlist')}</div>`
+ }
+ const q=Q.qs[Q.i],stem=Q.mode===1?q.win:q.win.slice(0,3).concat('…');
+ const opts=q.opts.map((o,k)=>{
+  const cls=Q.picked==null?'':o.ok?' ok':(Q.picked===k?' bad':'');
+  const inner=Q.mode===1?`<b>${h(D.songs[o.id].t)}</b><small>${h(D.songs[o.id].b)}</small>`:h(o.t);
+  return `<button class="qopt${cls}" data-a="qpick" data-i="${k}">${inner}</button>`
+ }).join('');
+ const fb=Q.picked==null?'':q.opts[Q.picked].ok?'Correcto.':'Esa no era. La correcta quedó marcada en verde.';
+ const last=Q.i===Q.qs.length-1;
+ return `<div class="between">${btn('qmenu','‹ Salir')}<small>Pregunta ${Q.i+1} de ${Q.qs.length} · Aciertos ${Q.score}</small></div>
+ <div class="qcard"><small>${Q.mode===1?'¿De qué canción es este verso?':'¿Cuál es la siguiente línea?'}</small><p class="qverse">${stem.map(h).join('<br>')}</p></div>
+ <div id="qopts">${opts}</div><p id="qfb" aria-live="polite" aria-atomic="true" style="color:${Q.picked!=null&&q.opts[Q.picked].ok?'#5fcf80':'#f08080'}">${fb}</p>${Q.picked==null?'':btn('qnext',last?'Ver resultado':'Siguiente','','main')}`
+}
+app.addEventListener('click',e=>{
+ if(V.v!=='quiz')return;const el=e.target.closest('[data-a]');if(!el)return;
+ const a=el.dataset.a,i=+el.dataset.i;
+ if(a==='qmode'){Q.mode=i;render()}
+ else if(a==='qmenu'){Q.st='menu';Q.picked=null;render();scrollTo(0,0)}
+ else if(a==='qstart'){
+  const note=document.getElementById('qnote'),say=t=>{if(note)note.textContent=t};
+  if(!qpool().length)return say('No hay canciones con al menos 4 líneas de letra en esta selección.');
+  if(new Set(qall().map(qkey)).size<4)return say('Necesitas al menos 4 canciones distintas con letra guardada para armar las opciones.');
+  Q.qs=qbuild();Q.i=0;Q.score=0;Q.miss=[];Q.picked=null;Q.st='play';render();scrollTo(0,0)
+ }
+ else if(a==='qpick'&&Q.picked==null){
+  const q=Q.qs[Q.i],ok=q.opts[i].ok;Q.picked=i;
+  D.quiz=D.quiz||{miss:{}};D.quiz.miss=D.quiz.miss||{};
+  if(ok){Q.score++;if(D.quiz.miss[q.id]){D.quiz.miss[q.id]--;if(!D.quiz.miss[q.id])delete D.quiz.miss[q.id]}}
+  else{D.quiz.miss[q.id]=(D.quiz.miss[q.id]||0)+1;if(!Q.miss.includes(q.id))Q.miss.push(q.id)}
+  save();render()
+ }
+ else if(a==='qnext'){Q.picked=null;if(Q.i+1>=Q.qs.length)Q.st='end';else Q.i++;render();scrollTo(0,0)}
+});
+app.addEventListener('change',e=>{if(V.v==='quiz'&&e.target.id==='qscope'){Q.scope=e.target.value;render()}});
+
 function render(){
  if(V.v==='guide'&&V.n!=null)return guidePage(V.n);
  
@@ -521,8 +624,8 @@ function render(){
   <div class="playlistCreate"><input id="nl" placeholder="Nombre de la playlist" aria-label="Nombre de la playlist">${btn('newlist','Crear playlist')}</div>`;
 
   o+=D.lists.map(l=>`<div class="item"><button class="name" data-a="open" data-i="${h(l.id)}"><b>${h(l.n)}</b><small>${l.ids.length} canciones</small></button></div>`).join('')||'<p>Crea tu primer setlist para una tocada.</p>';
-  o+=`<div class="row">${btn('batch','Importar archivos')}</div>`;
- }else if(v==='calendar'){o+=calendar()}else if(v==='gig'){o+=gigEditor()}else if(v==='list'){
+  o+=`<div class="row">${btn('batch','Importar archivos')}</div><button data-a="quiz" class="ensayo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M15 15a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z"/><path d="M4 15v-3a8 8 0 0 1 16 0v3"/></svg>Modo Ensayo</button>`;
+ }else if(v==='quiz'){o+=quizView()}else if(v==='calendar'){o+=calendar()}else if(v==='gig'){o+=gigEditor()}else if(v==='list'){
   const a=ids(),missing=a.filter(i=>!D.songs[i].l.trim()).length;
   o+=`<div class="between">${btn('home','‹ Inicio')}${btn('toggle',V.edit?'Listo':V.l?'Ordenar y editar':'Editar canciones')}</div><h1 style="margin-top:16px">${V.l?h(L().n):'Todas las canciones'}</h1>`;
   if(V.l)o+=`<div class="row">${a.length?btn('start','▶ Iniciar show',V.l,'main'):''}${btn('gig','Agendar toquín')}</div>`;
@@ -718,6 +821,7 @@ app.addEventListener('click',e=>{
  else if(a==='artv'){
  showBand(!document.getElementById('emblem').classList.contains('expanded'))
  }
+ else if(a==='quiz')go({v:'quiz'})
  else if(a==='about')go({v:'about'})
  else if(a==='cfg')go({v:'cfg'});
  else if(a==='toggle'){const q=document.getElementById('filter').value;V.edit=!V.edit;render();const f=document.getElementById('filter');f.value=q;f.dispatchEvent(new Event('input',{bubbles:true}))}
