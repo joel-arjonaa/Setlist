@@ -1,4 +1,4 @@
-const root=self.registration.scope, prefix='setly-'+root,version=prefix+'1.3.11';
+const root=self.registration.scope, prefix='setly-'+root,version=prefix+'1.3.12';
 const files=['./','index.html','manifest.json','icon-192.png','icon-512.png'].map(p=>new URL(p,root).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);

@@ -651,7 +651,7 @@ function render(){
   o+=`<section class="about"><div class="row">${btn('cfg','‹ Ajustes')}</div>
   <h1>Acerca de Setly</h1>
   <header>${logo}<p>Tu repertorio, tus fechas y tus letras en el escenario.</p></header>
-  <dl><div><dt>Versión</dt><dd style="color:#ff916e">1.3.11</dd></div>
+  <dl><div><dt>Versión</dt><dd style="color:#ff916e">1.3.12</dd></div>
   <div><dt>Creación</dt><dd><time datetime="2026-12-16">16 de diciembre de 2026</time></dd></div>
   <div><dt>Última actualización</dt><dd><time datetime="2026-12-25">25 de diciembre de 2026</time></dd></div></dl>
   <h2>Créditos</h2><article><b>EvanNightmare</b><p>Idea original, primera versión y pruebas como vocalista.</p></article>
@@ -902,7 +902,7 @@ function finder(q='',artist=''){
  const field=document.getElementById('query');field.value=q;if(online){field.placeholder='Título de la canción';document.getElementById('artist').value=artist}results();if(!q)field.focus()
 }
 let selected=null,queryText='',artistText='',versionScroll=0;
-const client={'Lrclib-Client':'Setly/1.3.11 (https://joel-arjonaa.github.io/Setlist/)'};
+const client={'Lrclib-Client':'Setly/1.3.12 (https://joel-arjonaa.github.io/Setlist/)'};
 function google(q){
  if(!q)return alert('Escribe un título o artista para buscar.');
  window.open('https://www.google.com/search?q='+encodeURIComponent(q+' letra lyrics'),'_blank','noopener,noreferrer')
@@ -1213,7 +1213,7 @@ if(new URLSearchParams(location.search).get('tutorial')==='1'&&V.v==='home'){
 window.addEventListener('hashchange',openBand);
 if('serviceWorker' in navigator && location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async reg=>{
- const key='setly-'+reg.scope+'1.3.11';
+ const key='setly-'+reg.scope+'1.3.12';
  if((await caches.keys()).includes(key)&&await (await caches.open(key)).match(reg.scope))statusText='Disponible sin conexión';
  }).catch(()=>{}).finally(()=>{const n=document.getElementById('offline');if(n)n.textContent=statusText})
 }
