@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Setlist de tocadas</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#151619"><link rel="icon" href="icon-192.png">
-<meta name="claude:search" content="App para vocalistas y bandas: crear setlists por tocada, ordenar canciones y ver las letras en pantalla completa. Permite ajustar tamaño y colores de la letra.">
+<title>Setly · Repertorio y calendario</title>
+<meta name="theme-color" content="#151619">
+<meta name="description" content="App para vocalistas y bandas: crear setlists por tocada, ordenar canciones y ver las letras en pantalla completa. Permite ajustar tamaño y colores de la letra.">
 <style>
 :root{box-sizing:border-box;--bg:#e9e9e6;--card:#fff;--fg:#17181a;--mute:#5d6066;--tape:#f2c230;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151619;--card:#222429;--fg:#f1f1ee;--mute:#9a9ea7;color-scheme:dark}}
@@ -27,14 +27,183 @@ input[type=color]{height:52px;padding:4px}
 #lyr{flex:1;overflow:auto;padding:12px 16px 40px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.5}
 #stage footer button{flex:1;min-height:56px}
 #msg{color:#d33}
-</style></head><body><div id="app"></div>
+
+body{padding-inline:max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-right));-webkit-text-size-adjust:100%}
+#app{max-width:960px}
+button{cursor:pointer;touch-action:manipulation}
+.item{flex-wrap:wrap}.item .name{flex:1 1 130px}
+#stage{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#stage header span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage header b{display:block;overflow:hidden;text-overflow:ellipsis}
+#stage header br{display:none}
+#stage button{white-space:nowrap}
+#lyr{min-height:0;min-width:0;overscroll-behavior:contain;padding-inline:max(12px,calc((100% - 1100px)/2))}
+#stage footer button{font-weight:600}
+@media(min-width:760px){#app{padding:32px} #stage header span{font-size:18px}#stage button{min-width:60px;min-height:52px}#stage footer{max-width:900px;width:100%;margin:auto}#stage footer button{font-size:20px}}
+@media(orientation:landscape) and (max-height:540px) and (min-width:480px){
+#stage{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+#stage header,#stage footer{padding:3px;gap:4px}
+#stage header span{font-size:13px}
+#stage button,#stage footer button{font-size:15px;min-width:44px;min-height:44px;padding:6px 9px}
+#stage footer{grid-column:2;grid-row:1;width:auto}
+#lyr{grid-column:1/-1;grid-row:2;padding-top:5px;line-height:1.36}
+}
+@media(max-width:370px){#stage header{gap:3px;padding:4px}#stage button{padding-inline:6px}.item .name{flex-basis:100px}}
+@media(hover:hover){button:hover{outline:2px solid var(--tape)}}
+:root{--bg:#101013;--card:#222227;--fg:#faf9f7;--mute:#aaaab5;--tape:#ff6039;color-scheme:dark}
+body{font:16px/1.45 system-ui,sans-serif}
+#app{padding:18px clamp(14px,4vw,40px) 38px;max-width:1060px}
+button,input,textarea{border-radius:12px;font-weight:580;font-size:15px}
+button{padding:10px 15px}input,textarea{font-weight:400;border:1px solid #38383d;background:#1a1a1f;font-size:16px}
+button.main{color:#110e0b}button:focus-visible,input:focus,textarea:focus{outline:2px solid var(--tape)}
+h1,h2{letter-spacing:-.045em;font-family:system-ui;font-weight:780}
+h1{font-size:clamp(27px,5vw,42px)}h2{font-size:21px;margin:22px 0 10px}
+p,small{color:var(--mute)}.row{gap:8px}
+nav,.between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+nav{margin-bottom:16px}nav button{background:none;padding:0;color:#ccc}
+.logo{display:flex;align-items:center;font:bold italic 25px Arial;letter-spacing:-1.5px;gap:9px}
+.logo svg{color:var(--tape)}
+.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #58322b;background:linear-gradient(115deg,#231b1c 30%,#662820);padding:clamp(17px,3vw,32px);border-radius:20px;margin:18px 0 24px}
+.hero svg{position:absolute;width:68%;height:110%;right:-8%;top:-4%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 42%)}
+.hero h1{margin:9px 0 3px;line-height:1.06;max-width:76%;font-size:clamp(30px,6vw,56px);text-shadow:0 1px 12px #1b1010}
+.hero p{margin:8px 0 19px;color:#e9d7cd;font-size:14px;text-shadow:0 1px 4px #000}
+.tag{font:700 11px/1.4 monospace;letter-spacing:1.6px;color:#ff906d;text-transform:uppercase}
+.hero button{background:#fff6ed;color:#191313;font-weight:750}
+.item{align-items:center;border-bottom:1px solid #303034;margin:0;padding:5px 0;gap:5px}
+.item .name,.clear{background:none;padding:6px 3px}
+.name b{font:650 17px/1.35 system-ui;letter-spacing:-.4px}
+.name small{font-size:13px}
+.item:before{counter-increment:track;content:counter(track,decimal-leading-zero);font:13px monospace;color:#888891;margin-right:7px}
+#app,#hits{counter-reset:track}
+.item .name:after{content:'›';float:right;font-size:22px;color:#888;margin-top:-24px}
+.clear{color:#ff8663;font-size:14px}
+.search{display:flex;align-items:center;background:#202025;border-radius:14px;border:1px solid #36363d;padding:0 12px;gap:10px}
+.search input{margin:0;padding:14px 0;background:none;border:0;outline:none;min-width:0}.search:focus-within{border-color:var(--tape)}
+.search svg{flex:none;color:#bfbfc9}
+.tabs{display:flex;gap:5px;margin:14px 0}
+.tabs button{flex:1;font-size:14px}
+#stage button{background:#202024;color:white}
+#stage footer [data-a=find],#stage header [data-a=find]{color:#ff8967}
+#stage footer button{padding:6px;font-size:15px}
+#stage footer button[data-a=find]{flex:.7}
+#stage header b{color:#ff805b}
+#stage header{background:#121215;color:#ddd}
+#stage footer{background:#121215}
+#lyr{line-height:1.55}
+dialog{background:var(--bg);border:1px solid #414147;border-radius:18px;padding:18px;color:white;width:min(94%,700px);max-height:90dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#000c}
+pre{font:inherit;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.hero svg{width:70%;right:-16%}.hero h1{max-width:85%}.row button{font-size:14px;padding:9px 11px}.logo{font-size:23px}.item .name{flex-basis:100px}.item:before{margin-right:2px}}
+@media(orientation:landscape) and (max-height:540px){#stage footer button{font-size:13px;padding:4px}#stage header span{font-size:12px}}
+</style><style>.hero{overflow-wrap:anywhere}
+.hero .art svg{width:57%;right:-10%;opacity:.68}
+.stamp{display:block;font-size:clamp(21px,4vw,30px);margin-top:6px;text-transform:capitalize;letter-spacing:-.04em}
+.hero .row{margin:0;gap:6px}
+.hero button.ghost{background:#251919e8;color:white;border:1px solid #ffffff33}
+.hero .row button{font-size:14px;padding:9px 11px}
+.gig{display:flex;align-items:center;border-bottom:1px solid #353539;margin-bottom:12px}
+.gig button:first-child{background:none;flex:1;text-align:left;min-width:0;overflow-wrap:anywhere;padding-left:0}
+.gig b{display:block;font-size:18px}
+.columns{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.month,#gigForm{background:#1c1c21;padding:14px;border-radius:18px;align-self:start}
+.month b,.columns h2,.stamp{text-transform:none}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px;margin-top:12px}
+.grid button{min-width:0;padding:0;background:transparent;position:relative}
+.grid .today{box-shadow:inset 0 0 0 1px #ff815e}
+.grid .selected{background:var(--tape);color:black}
+.grid .marked:after{content:'';position:absolute;width:5px;height:5px;bottom:4px;left:calc(50% - 2.5px);border-radius:50%;background:#ff805b}
+.grid .selected:after{background:black}
+#gigForm{max-width:560px}#gigForm input,#gigForm select{display:block;min-width:0;width:100%;margin:6px 0 16px;color:white;background:#101013;border:1px solid #444;border-radius:10px;font:inherit;padding:10px;min-height:48px}
+#gigForm [hidden]{display:none}
+#gigForm button{width:100%}
+@media(min-width:750px){.columns{grid-template-columns:1fr 1fr;gap:30px}}
+</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"></head><body><div id="app"></div>
 <script>
+const pad=n=>String(n).padStart(2,'0')
+const dayKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+const today=()=>dayKey(new Date())
+const atNoon=day=>new Date(day+'T12:00')
+const pretty=(day,opts={weekday:'short',day:'numeric',month:'short'})=>atNoon(day).toLocaleDateString('es-MX',opts)
+const timeKey=()=>today()+'T'+pad(new Date().getHours())+':'+pad(new Date().getMinutes())
+const events=()=>[...(D.gigs||[])].sort((a,b)=>a.when.localeCompare(b.when))
+const future=()=>events().filter(g=>g.when>=timeKey())
+const playlist=g=>D.lists.find(l=>l.id===g.list)
+const stamp=g=>pretty(g.when.slice(0,10))+' · '+g.when.slice(11)
+const validGig=(g,d)=>g&&typeof g.id==='string'&&typeof g.place==='string'&&typeof g.when==='string'&&/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(g.when)&&Number.isFinite(+new Date(g.when))&&d.lists.some(l=>l.id===g.list)
+const validAgenda=d=>d.gigs===undefined||Array.isArray(d.gigs)&&d.gigs.every(g=>validGig(g,d))
+function gigCard(g){
+ const l=playlist(g)
+ return `<div class="gig"><button data-a="open" data-i="${h(l.id)}"><span class="tag">${stamp(g)}</span><b>${h(l.n)}</b><small>${h(g.place||'Lugar por definir')}</small></button>${btn('gig','Editar',g.id,'clear')}</div>`
+}
+function featured(){
+ const g=future()[0],l=g&&playlist(g)
+ if(!g)return '<div class="hero">'+wave+'<div class="tag">Agenda</div><h1>Sin fechas próximas</h1>'+btn('batch','Importar canciones')+'</div>'
+ const count=l.ids.filter(i=>D.songs[i].l.trim()).length
+ return `<div class="hero"><div class="art">${wave}</div><div class="tag">Próximo toquín</div>
+ <strong class="stamp">${stamp(g)}</strong><h1>${h(l.n)}</h1><p>${g.place?h(g.place)+'<br>':''}${count} de ${l.ids.length} letras guardadas</p>
+ <div class="row">${l.ids.length?btn('start','▶︎ Iniciar show',l.id):''}${btn('open','Ver playlist',l.id,'ghost')}${btn('gig','Editar',g.id,'ghost')}</div></div>`
+}
+function calendar(){
+ const day=V.day,d=atNoon(day),year=d.getFullYear(),month=d.getMonth()
+ const begin=(new Date(year,month,1).getDay()+6)%7,last=new Date(year,month+1,0).getDate()
+ const all=events(),marked=new Set(all.map(g=>g.when.slice(0,10)))
+ let grid='LMXJVSD'.split('').map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat(begin)
+ for(let n=1;n<=last;n++){
+  const k=day.slice(0,8)+pad(n)
+  grid+=btn('day',n,k,[k===day?'selected':'',k===today()?'today':'',marked.has(k)?'marked':''].join(' '))
+ }
+ const chosen=all.filter(g=>g.when.startsWith(day))
+ return `<div class="between">${btn('home','‹ Inicio')}${btn('day','Hoy',today(),'clear')}</div><h1>Calendario</h1>
+ <div class="columns"><div class="month"><div class="between">${btn('month','‹',-1)}<b>${pretty(day,{month:'long',year:'numeric'})}</b>${btn('month','›',1)}</div><div class="grid">${grid}</div></div>
+ <div><h2>${pretty(day,{weekday:'long',day:'numeric',month:'long'})}</h2>${chosen.map(gigCard).join('')||'<p>Sin toquines este día.</p>'}${btn('gig','＋ Agendar toquín','','main')}
+ <h2>Próximas fechas</h2>${future().map(gigCard).join('')||'<p>Sin fechas pendientes.</p>'}</div></div>`
+}
+function gigEditor(){
+ const g=events().find(x=>x.id===V.id),day=g?.when.slice(0,10)||V.day||today()
+ return `<div class="between">${btn('cancelGig','Cancelar')}${g?btn('deleteGig','Eliminar','','clear'):''}</div><h1>${g?'Editar':'Agendar'} toquín</h1>
+ <form id="gigForm"><label>Fecha<input id="date" required type="date" min="1000-01-01" max="9999-12-31" value="${day}"></label>
+ <label>Hora local<input type="time" required id="time" value="${g?.when.slice(11)||'21:00'}"></label>
+ <label>Lugar (opcional)<input id="place" maxlength="100" placeholder="Foro, bar o ciudad" value="${h(g?.place||'')}"></label>
+ <label>Playlist<select id="playlist">${D.lists.map(l=>`<option value="${h(l.id)}" ${l.id===(g?.list||V.list)?'selected':''}>${h(l.n)} · ${l.ids.length} canciones</option>`).join('')}<option value="">＋ Crear playlist</option></select></label>
+ <input id="fresh" placeholder="Nombre de la playlist" ${D.lists.length?'hidden':''}><button class="main">Guardar toquín</button></form>`
+}
+document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='playlist')document.getElementById('fresh').hidden=!!e.target.value})
+document.getElementById('app').addEventListener('submit',e=>{
+ if(e.target.id!=='gigForm')return
+ e.preventDefault()
+ let list=val('playlist')
+ if(!list&&!val('fresh'))return document.getElementById('fresh').focus()
+ const day=val('date'),next=JSON.parse(JSON.stringify(D))
+ if(!list){list=uid();next.lists.push({id:list,n:val('fresh'),ids:[]})}
+ const g={id:V.id||uid(),when:day+'T'+val('time'),place:val('place'),list}
+ next.gigs=[...(next.gigs||[]).filter(x=>x.id!==g.id),g]
+ if(!validAgenda(next))return alert('Revisa fecha, hora y playlist.')
+ try{if(!canSave)throw Error();localStorage.setItem(KEY,JSON.stringify(next))}catch{return alert('No se pudo guardar en este dispositivo.')}
+ D=next;go({v:'calendar',day})
+})
+function agendaAction(a,i){
+ if(a==='agenda')go({v:'calendar',day:future()[0]?.when.slice(0,10)||today()})
+ if(a==='gig')go({v:'gig',id:i,day:V.day,list:V.l,prev:V})
+ if(a==='cancelGig')go(V.prev)
+ if(a==='deleteGig'&&confirm('¿Quitar esta fecha del calendario? Se conserva la playlist.')){
+  D.gigs=D.gigs.filter(g=>g.id!==V.id);save();go(V.prev)
+ }
+ if(a==='day')go({v:'calendar',day:i})
+ if(a==='month'){const d=atNoon(V.day);d.setDate(1);d.setMonth(d.getMonth()+Number(i));go({v:'calendar',day:dayKey(d)})}
+}
+function refreshNext(){
+ const panel=document.getElementById('nextGig')
+ if(panel&&!document.querySelector('dialog[open]'))panel.innerHTML=featured()
+}
+setInterval(refreshNext,30000)
+document.addEventListener('visibilitychange',refreshNext)
+
 const KEY='setlist-v1',app=document.getElementById('app');
 let D={songs:{},lists:[],cfg:{size:26,bg:'#000000',fg:'#ffffff'}},canSave=true,warn='';
-const valid=d=>d&&d.songs&&Array.isArray(d.lists)&&d.cfg;
+const valid=d=>validAgenda(d)&&d&&d.songs&&Array.isArray(d.lists)&&d.cfg;
 try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(!valid(d))throw 0;D=d}}catch(e){canSave=false;warn='No se pudieron leer tus datos guardados. Los cambios de ahora no se guardarán.'}
 let V={v:'home'},armed='',lock=null;
-const save=()=>{if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){warn='No se pudo guardar en este dispositivo. Haz un respaldo en Ajustes.'}};
+const save=()=>{if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(D));warn=''}catch(e){warn='No se pudo guardar en este dispositivo. Haz un respaldo en Ajustes.'}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const h=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,i='',c='')=>`<button data-a="${a}" data-i="${h(i)}" class="${c}">${t}</button>`;
@@ -43,35 +212,44 @@ const L=()=>D.lists.find(l=>l.id===V.l);
 const ids=()=>V.l?L().ids:Object.keys(D.songs).sort((a,b)=>(D.songs[a].b+D.songs[a].t).localeCompare(D.songs[b].b+D.songs[b].t));
 const name=id=>{const s=D.songs[id];return `<b>${h(s.t)}</b><small>${h(s.b)}</small>`};
 
+let statusText='Conexión sin verificar';
 function render(){
  let o=warn?`<p id="msg">${warn}</p>`:'';const v=V.v;
  if(v==='home'){
-  o+='<h1>Mis tocadas</h1>';
-  o+=D.lists.map(l=>`<div class="item"><button class="name" data-a="open" data-i="${l.id}"><b>${h(l.n)}</b><small>${l.ids.length} canciones</small></button></div>`).join('')||'<p>Crea tu primer setlist para una tocada.</p>';
-  o+='<input id="nl" placeholder="Nombre de la tocada" aria-label="Nombre de la tocada">'+`<div class="row">${btn('newlist','Crear setlist','','main')}${btn('all','Todas las canciones')}${btn('cfg','Ajustes')}</div>`;
- }else if(v==='list'){
+  o+=`<nav>${logo}${btn('cfg','Ajustes ⚙')}</nav><button data-a="find" class="search" style="width:100%;color:#bcbcc8;height:52px">${glass} Buscar canción, artista o frase</button>
+  <small id="offline">${statusText}</small><div id="nextGig">${featured()}</div>
+  <div class="between">${btn('agenda','Calendario')}${btn('gig','＋ Agendar toquín','','main')}</div>
+  <div class="between"><h2 style="margin:0">Mis playlists</h2>${btn('all','Repertorio  ›','','clear')}</div>`;
+
+  o+=D.lists.map(l=>`<div class="item"><button class="name" data-a="open" data-i="${h(l.id)}"><b>${h(l.n)}</b><small>${l.ids.length} canciones</small></button></div>`).join('')||'<p>Crea tu primer setlist para una tocada.</p>';
+  o+='<input id="nl" placeholder="Nombre de la playlist" aria-label="Nombre de la playlist">'+`<div class="row"> ${btn('newlist','＋ Crear playlist','','main')}${btn('new','Nueva canción')}${btn('batch','Importar archivos')}</div>`;
+ }else if(v==='calendar'){o+=calendar()}else if(v==='gig'){o+=gigEditor()}else if(v==='list'){
   const a=ids(),bands={};a.forEach(i=>bands[D.songs[i].b]=(bands[D.songs[i].b]||0)+1);
   o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>${V.l?h(L().n):'Todas las canciones'}</h1>`;
-  o+=`<p>${a.length} canciones${a.length?': '+Object.entries(bands).map(([b,n])=>h(b)+' ('+n+')').join(', '):''}</p>`;
+  o+=`<div class="row">${V.l?btn('gig','Agendar toquín'):''}${V.l&&a.length?btn('start','▶ Iniciar show',V.l,'main'):''}${V.l?btn('pick','＋ Del repertorio'):''}${btn('web','Buscar en línea')}</div><p>${a.length} canciones · ${a.filter(i=>!D.songs[i].l.trim()).length} sin letra</p>`;
+  o+='<input type="search" id="filter" placeholder="Buscar título, banda o frase" aria-label="Buscar en esta lista"><small id="count"></small>';
   o+=a.map((i,k)=>`<div class="item"><button class="name" data-a="play" data-i="${k}">${name(i)}</button>${V.l&&V.edit?btn('up','↑',k)+btn('down','↓',k)+del('remove',k,'Quitar'):''}${V.edit?btn('edit','✎',i)+(V.l?'':del('delsong',i,'🗑')):''}</div>`).join('');
-  o+=`<div class="row">${btn('new','Nueva canción','','main')}${btn('receive','Recibir canción')}${V.l?btn('pick','Agregar guardada'):''}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div>`;
+  o+=`<div class="row">${btn('batch','Importar archivos')}${btn('new','Nueva canción','','main')}${btn('receive','Recibir canción')}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div>`;
   if(V.l&&V.edit)o+='<input id="rn" value="'+h(L().n)+'" aria-label="Nombre del setlist">'+`<div class="row">${btn('rename','Cambiar nombre')}${btn('dup','Duplicar')}${del('dellist','','Borrar setlist')}</div>`;
  }else if(v==='pick'){
   const free=Object.keys(D.songs).filter(i=>!L().ids.includes(i));
-  o+=`<div class="row">${btn('back','‹ Volver al setlist')}</div><h1>Agregar guardada</h1>`;
-  o+=free.map(i=>`<div class="item"><button class="name" data-a="add" data-i="${i}">${name(i)}</button></div>`).join('')||'<p>No quedan canciones por agregar. Crea una nueva.</p>';
+  o+=`<div class="row">${btn('back','‹ Volver al setlist')}</div><h1>Toca para agregar</h1>`;
+  o+='<input type="search" id="filter" placeholder="Buscar en tu repertorio"><small id="count"></small>';
+  o+=free.map(i=>`<div class="item"><button class="name" data-a="add" data-i="${h(i)}">${name(i)}</button></div>`).join('')||'<p>No quedan canciones por agregar. Crea una nueva.</p>';
+ }else if(v==='batch'){
+  o+=`<h1>Importar canciones</h1><p>Selecciona uno o varios TXT o LRC de tu repertorio. Usa el nombre <b>Banda - Título.txt</b> o las etiquetas de artista y título de un LRC.</p><p>Revisa los datos antes de guardar. Se quitarán las marcas de tiempo. Si ya tienes la canción, se conserva tu versión.</p><input type="file" multiple accept=".txt,.lrc" id="files"><p id="status" role="status"></p><div id="review"></div><div class="row">${btn('commit','Guardar selección','','main')}${btn('back','Cancelar')}</div>`;
  }else if(v==='form'){
   const s=D.songs[V.id]||{t:'',b:'',l:''};
   o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><div class="row">${btn('gsearch','Buscar letra en Google')}${btn('paste','Pegar letra')}</div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}${V.id?btn('share','Compartir canción'):''}</div>`;
  }else if(v==='cfg'){
-  o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>Ajustes de letra</h1><p>Tamaño: ${D.cfg.size} px</p><div class="row">${btn('size','A−',-2)}${btn('size','A+',2)}</div><label>Color de fondo<input type="color" id="bg" value="${D.cfg.bg}"></label><label>Color de letra<input type="color" id="fg" value="${D.cfg.fg}"></label><p id="pv" style="padding:16px;background:${D.cfg.bg};color:${D.cfg.fg};font-size:${D.cfg.size}px">Así se verá tu letra</p><h1>Respaldo</h1><p>Copia el texto y guárdalo en tus notas. Para recuperar, pégalo aquí.</p><textarea id="bk" rows="4" aria-label="Respaldo"></textarea><div class="row">${btn('export','Generar y copiar')}${del('import','','Restaurar')}</div><p id="msg"></p>`;
+  o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>Ajustes de letra</h1><p>Tamaño: ${D.cfg.size} px</p><div class="row">${btn('size','A−',-2)}${btn('size','A+',2)}</div><label>Color de fondo<input type="color" id="bg" value="${D.cfg.bg}"></label><label>Color de letra<input type="color" id="fg" value="${D.cfg.fg}"></label><p id="pv" style="padding:16px;background:${D.cfg.bg};color:${D.cfg.fg};font-size:${D.cfg.size}px">Así se verá tu letra</p><h1>Transferir repertorio</h1><p>Guarda canciones, playlists, fechas y ajustes en un archivo privado. En el otro equipo abre el archivo aquí. La restauración reemplaza los datos locales.</p><div class="row">${btn('download','Guardar archivo','','main')}${btn('restoreFile','Abrir respaldo')}</div><input hidden id="restoreFile" type="file" accept=".json,application/json"><h2>Respaldo por texto</h2><p>Copia el texto y guárdalo en tus notas. Para recuperar, pégalo aquí.</p><textarea id="bk" rows="4" aria-label="Respaldo"></textarea><div class="row">${btn('export','Generar y copiar')}${del('import','','Restaurar')}</div><p id="msg"></p>`;
  }else if(v==='receive'){
   o+=`<h1>Recibir canción</h1><p>Copia el mensaje completo que te mandaron y pégalo aquí.</p><textarea id="rc" rows="10" aria-label="Canción recibida"></textarea><p id="msg"></p><div class="row">${btn('addrc','Agregar canción','','main')}${btn('back','Cancelar')}</div>`;
  }else{
   const a=ids(),s=D.songs[a[V.k]];
-  o=`<div id="stage" style="background:${D.cfg.bg};color:${D.cfg.fg}"><header>${btn('back','‹ Lista')}<span><b>${h(s.t)}</b><br>${h(s.b)} · ${V.k+1}/${a.length}</span>${btn('size','A−',-2)}${btn('size','A+',2)}</header><div id="lyr" style="font-size:${D.cfg.size}px">${h(s.l||'Sin letra todavía. Agrégala con “Ordenar y editar”.')}</div><footer><button data-a="step" data-i="-1" ${V.k?'':'disabled'}>‹ Anterior</button><button data-a="step" data-i="1" ${V.k<a.length-1?'':'disabled'}>Siguiente ›</button></footer></div>`;
+  o=`<div id="stage" style="background:${D.cfg.bg};color:${D.cfg.fg}"><header>${btn('back','‹ Lista')}<span><b>${h(s.t)}</b><br>${h(s.b)} · ${V.k+1}/${a.length}</span>${btn('size','A−',-2)}${btn('size','A+',2)}</header><div id="lyr" style="font-size:${D.cfg.size}px">${h(s.l||'Sin letra todavía. Agrégala con “Ordenar y editar”.')}</div><footer><button data-a="step" data-i="-1" ${V.k?'':'disabled'}>‹ Anterior</button>${btn('find','Buscar')}<button data-a="step" data-i="1" ${V.k<a.length-1?'':'disabled'}>Siguiente ›</button></footer></div>`;
  }
- app.innerHTML=o;
+ app.innerHTML=o+'<dialog id="finder"></dialog>';
 }
 const go=x=>{V=x;render();scrollTo(0,0)};
 const val=id=>document.getElementById(id).value.trim();
@@ -85,11 +263,18 @@ app.addEventListener('compositionend',e=>{if(e.target.id==='t'||e.target.id==='b
 app.addEventListener('click',e=>{
  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
  const a=el.dataset.a,i=el.dataset.i,k=+i;
+ if(['agenda','gig','day','month','cancelGig','deleteGig'].includes(a))return agendaAction(a,i);
  if(['remove','delsong','dellist','import'].includes(a)){
   if(armed!==a+i){armed=a+i;el.textContent='¿Seguro?';return}
  }
  armed='';
- if(a==='home')go({v:'home'});
+ if(a==='download'){
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));link.download='Setly-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ }
+ else if(a==='restoreFile')document.getElementById('restoreFile').click();
+ else if(a==='batch')go({...V,v:'batch'});
+ else if(a==='commit')commitBatch();
+ else if(a==='home')go({v:'home'});
  else if(a==='newlist'){const n=val('nl');if(!n)return document.getElementById('nl').focus();const l={id:uid(),n,ids:[]};D.lists.push(l);save();go({v:'list',l:l.id})}
  else if(a==='open')go({v:'list',l:i});
  else if(a==='all')go({v:'list',l:''});
@@ -100,32 +285,190 @@ app.addEventListener('click',e=>{
  else if(a==='delsong'){delete D.songs[i];D.lists.forEach(l=>l.ids=l.ids.filter(x=>x!==i));save();render()}
  else if(a==='rename'){L().n=val('rn')||L().n;save();render()}
  else if(a==='dup'){const l={id:uid(),n:L().n+' (copia)',ids:[...L().ids]};D.lists.push(l);save();go({v:'list',l:l.id})}
- else if(a==='dellist'){D.lists=D.lists.filter(l=>l.id!==V.l);save();go({v:'home'})}
+ else if(a==='dellist'){if(events().some(g=>g.list===V.l))return alert('Esta playlist tiene fechas en el calendario. Cambia o elimina esas fechas primero.');D.lists=D.lists.filter(l=>l.id!==V.l);save();go({v:'home'})}
  else if(a==='new')go({...V,v:'form',id:''});
  else if(a==='edit')go({...V,v:'form',id:i});
  else if(a==='pick')go({...V,v:'pick'});
  else if(a==='add'){L().ids.push(i);save();render()}
  else if(a==='back'){if(V.v==='song'&&lock){lock.release().catch(()=>{});lock=null}go(toList())}
  else if(a==='gsearch'){const q=[val('t'),val('b'),'lyrics'].filter(Boolean).join(' ');if(!val('t'))return say('Escribe primero el nombre de la canción.');window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
- else if(a==='paste'){navigator.clipboard.readText().then(x=>{x=x.replace(/\r\n/g,'\n').trim();if(!x)return say('No hay nada copiado.');document.getElementById('l').value=x;say('')}).catch(()=>say('No se pudo pegar. Mantén presionado el cuadro de letra y elige Pegar.'))}
+ else if(a==='paste'){Promise.resolve().then(()=>navigator.clipboard.readText()).then(x=>{x=x.replace(/\r\n/g,'\n').trim();if(!x)return say('No hay nada copiado.');document.getElementById('l').value=x;say('')}).catch(()=>say('No se pudo pegar. Mantén presionado el cuadro de letra y elige Pegar.'))}
  else if(a==='receive')go({...V,v:'receive'});
- else if(a==='share'){const s=D.songs[V.id],text='Canción para Setlist. Copia todo este mensaje y pégalo en “Recibir canción”.\n\n'+JSON.stringify({t:s.t,b:s.b,l:s.l});
+ else if(a==='share'){const s=D.songs[V.id],text='Canción para Setly. Copia todo este mensaje y pégalo en “Recibir canción”.\n\n'+JSON.stringify({t:s.t,b:s.b,l:s.l});
   const copy=()=>navigator.clipboard.writeText(text).then(()=>alert('Canción copiada. Pégala en un mensaje.')).catch(()=>alert('No se pudo compartir.'));
   if(navigator.share)navigator.share({text}).catch(x=>{if(x.name!=='AbortError')copy()});else copy()}
- else if(a==='addrc'){let c;try{const x=val('rc');c=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1));if(!c.t||!c.b)throw 0}catch(x){return say('No se reconoce la canción. Copia el mensaje completo.')}
+ else if(a==='addrc'){let c;try{const x=val('rc');c=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1));if(typeof c.t!=='string'||typeof c.b!=='string'||!c.t||!c.b)throw 0}catch(x){return say('No se reconoce la canción. Copia el mensaje completo.')}
   const key=o=>(o.t+'|'+o.b).toLowerCase();let id=Object.keys(D.songs).find(k=>key(D.songs[k])===key(c));const had=!!id;
   if(!had){id=uid();D.songs[id]={t:cap(String(c.t)),b:cap(String(c.b)),l:String(c.l||'')}}
   if(V.l&&!L().ids.includes(id))L().ids.push(id);save();go(toList());if(had)alert('Ya tenías esa canción. Se conservó tu versión.')}
  else if(a==='band'){document.getElementById('b').value=i;document.getElementById('sg').innerHTML=''}
- else if(a==='savesong'){const t=cap(val('t')),b=cap(val('b'));if(!t||!b)return say('Escribe el nombre de la canción y la banda.');const id=V.id||uid();D.songs[id]={t,b,l:val('l')};if(!V.id&&V.l)L().ids.push(id);save();go(toList())}
+ else if(a==='savesong'){const t=cap(val('t')),b=cap(val('b'));if(!t||!b)return say('Escribe el nombre de la canción y la banda.');const id=V.id||uid();D.songs[id]={t,b,l:val('l')};if(V.l&&(!V.id||V.pendingId===id)&&!L().ids.includes(id))L().ids.push(id);save();go(toList())}
  else if(a==='play'){go({...V,v:'song',k});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
  else if(a==='step'){V.k+=k;render()}
  else if(a==='size'){D.cfg.size=Math.min(64,Math.max(14,D.cfg.size+k));save();const y=document.getElementById('lyr')?.scrollTop;render();if(y)document.getElementById('lyr').scrollTop=y}
  else if(a==='export'){const t=document.getElementById('bk');t.value=JSON.stringify(D);t.select();navigator.clipboard?.writeText(t.value).then(()=>say('Respaldo copiado.')).catch(()=>say('Mantén presionado el texto y cópialo.'))}
- else if(a==='import'){try{const d=JSON.parse(val('bk'));if(!valid(d))throw 0;D=d;canSave=true;warn='';save();go({v:'home'})}catch(x){say('Ese texto no es un respaldo válido. Pégalo completo.')}}
+ else if(a==='import'){restoreData(val('bk'))}
 });
 app.addEventListener('input',e=>{const id=e.target.id;if((id==='t'||id==='b')&&!e.isComposing)capField(e.target);if(id==='b')suggest();if(id==='bg'||id==='fg'){D.cfg[id]=e.target.value;save();const p=document.getElementById('pv');p.style.background=D.cfg.bg;p.style.color=D.cfg.fg}});
+
+function restoreData(raw){
+ let d;
+ try{
+ d=JSON.parse(raw);
+ const id=x=>typeof x==='string'&&/^[a-z0-9_-]+$/i.test(x)&&!(x in Object.prototype);
+ if(!valid(d)||Array.isArray(d.songs)||typeof d.songs!=='object'||!Object.entries(d.songs).every(([k,s])=>id(k)&&[s.b,s.t,s.l].every(x=>typeof x==='string'))||!d.lists.every(l=>id(l.id)&&typeof l.n==='string'&&l.ids.every(k=>id(k)&&Object.prototype.hasOwnProperty.call(d.songs,k)))||!Number.isInteger(d.cfg.size)||d.cfg.size<14||d.cfg.size>64||![d.cfg.bg,d.cfg.fg].every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)))throw Error()
+ }catch{return alert('Respaldo inválido. Se conservan tus datos.')}
+ if(!confirm('¿Restaurar '+Object.keys(d.songs).length+' canciones y '+d.lists.length+' tocadas? Se reemplazarán las '+Object.keys(D.songs).length+' canciones y '+D.lists.length+' tocadas de este equipo, incluidos sus ajustes.'))return;
+ try{localStorage.setItem(KEY,JSON.stringify(d))}catch{return alert('No se pudo guardar. Revisa el espacio disponible.')}
+ D=d;canSave=true;warn='';go({v:'home'})
+}
+app.addEventListener('change',async e=>{
+ const input=e.target;if(input.id!=='restoreFile'||!input.files.length)return;
+ try{const data=await input.files[0].text();if(input.isConnected)restoreData(data)}catch{alert('No se pudo leer el archivo.')}finally{input.value=''}
+});
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]')||V.v!=='song'||e.repeat||e.metaKey||e.altKey||e.ctrlKey)return;
+ const key={ArrowRight:'[data-i="1"]',ArrowLeft:'[data-i="-1"]',Escape:'[data-a=back]'}[e.key];
+ if(key){e.preventDefault();app.querySelector(key)?.click()}
+});
+const logo='<div class="logo"><svg width="33" height="31" viewBox="0 0 33 31" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v17M17 2v27M24 8v15M31 13v5"/></svg>SETLY</div>';
+const glass='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>';
+const searchbox='<label class="search">'+glass+'<input type="search" id="query" placeholder="Título, artista o frase de la letra" aria-label="Buscar canción"></label>';
+const wave='<svg viewBox="0 0 500 220" preserveAspectRatio="none">'+Array.from({length:48},(_,i)=>{
+ const pts=Array.from({length:101},(_,j)=>{const x=j*5,y=110+Math.sin(j*.091+i*.056)*64+Math.cos(j*.17-i*.039)*27+(i-24)*1.55;return x+','+y.toFixed(1)});return '<polyline points="'+pts.join(' ')+'" fill="none" stroke="hsl('+(7+i*.4)+' 100% '+(53+i*.4)+'%)" stroke-width="1.4"/>'}).join('')+'</svg>';
+let online=false,foundTracks=[],lastQuery='';
+function results(){
+ const q=norm(val('query')),hits=document.getElementById('hits');
+ if(online){
+ hits.innerHTML='<p>Busca títulos y artistas en LRCLIB. Solo se envía tu consulta al tocar Buscar. Añade tu letra al elegir una canción.</p>'+btn('lookup','Buscar en línea','','main');
+ return
+ }
+ hits.innerHTML=Object.entries(D.songs).filter(([id,s])=>norm([s.t,s.b,s.l].join(' ')).includes(q)).map(([id,s])=>`<div class="item"><button class="name" data-a="peek" data-i="${h(id)}"><b>${h(s.t)}</b><small>${h(s.b)}</small></button></div>`).join('')||'<p>Sin coincidencias en este dispositivo.</p>'
+}
+function finder(q=''){
+ const box=document.getElementById('finder');
+ box.innerHTML='<div class="between"><h2>Buscar canción</h2>'+btn('close','Cerrar')+'</div>'+searchbox+'<div class="tabs">'+btn('local','Repertorio','',online?'':'main')+(V.v==='song'?'':btn('web','En línea','',online?'main':''))+'</div><div id="hits"></div>';
+ if(!box.open)box.showModal();
+ const field=document.getElementById('query');field.value=q;if(online)field.placeholder='Título o artista';results();field.focus()
+}
+async function lookup(){
+ const q=val('query'),hits=document.getElementById('hits');if(!q)return document.getElementById('query').focus();
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ const wait=document.createElement('p');wait.textContent='Buscando…';hits.replaceChildren(wait);
+ try{
+ const res=await fetch('https://lrclib.net/api/v2/search?q='+encodeURIComponent(q),{signal:ctrl.signal,headers:{'Lrclib-Client':'Setly/1.0 (https://joel-arjonaa.github.io/Setlist/)'}});
+ if(!res.ok)throw Error();
+ const rows=await res.json();if(!wait.isConnected)return;
+ foundTracks=rows.filter(x=>typeof x.trackName==='string'&&typeof x.artistName==='string');
+ hits.innerHTML='<small>LRCLIB · Elige una ficha y añade la letra</small>'+(foundTracks.map((s,k)=>`<div class="item"><button class="name" data-a="track" data-i="${k}"><b>${h(s.trackName)}</b><small>${h(s.artistName)} · ${h(s.albumName||'')}</small></button></div>`).join('')||'<p>Sin resultados. Prueba otro título.</p>')+btn('lookup','Buscar otra vez')
+ }catch{if(wait.isConnected)hits.innerHTML='<p>No hay conexión o el catálogo no responde. Puedes usar tu repertorio.</p>'+btn('lookup','Reintentar')}
+ finally{clearTimeout(timer)}
+}
+app.addEventListener('input',e=>{if(e.target.id==='query')results()});
+app.addEventListener('keydown',e=>{if(e.target.id==='query'&&online&&e.key==='Enter')lookup()});
+app.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');if(!el)return;
+ const a=el.dataset.a,i=el.dataset.i,box=document.getElementById('finder');
+ if(['find','local','web'].includes(a)){online=a==='web';finder(document.getElementById('query')?.value||'')}
+ if(a==='lookup')lookup();
+ if(a==='track'){
+ const s=foundTracks[+i];box.close();
+ const match=Object.keys(D.songs).find(id=>norm(D.songs[id].t)===norm(s.trackName)&&norm(D.songs[id].b)===norm(s.artistName));
+ if(match&&D.songs[match].l){
+ if(V.l){if(!L().ids.includes(match)){L().ids.push(match);save()}go(toList())}
+ else go({v:'song',l:'',k:ids().indexOf(match)});
+ return
+ }
+ if(match&&V.l&&!L().ids.includes(match))V.pendingId=match;
+ go({...V,v:'form',id:match||''});
+ document.getElementById('t').value=s.trackName;document.getElementById('b').value=s.artistName
+ }
+ if(a==='close')box.close();
+ if(a==='queue'){
+ if(!L().ids.includes(i)){L().ids.push(i);save()}
+ if(warn||!canSave)alert(warn||'No se pudo guardar');
+ box.close()
+ }
+ if(a==='peek'){
+ lastQuery=val('query');const s=D.songs[i];
+ const actions=V.v==='song'?btn('close','Volver al show','','main'):btn('perform','Abrir en escenario',i,'main');
+ const queue=V.v==='song'&&V.l&&!L().ids.includes(i)?btn('queue','＋ Añadir al final del show',i):'';
+ box.innerHTML='<div class="between">'+btn('again','‹ Resultados')+actions+'</div>'+queue+'<h2>'+h(s.t)+'</h2><small>'+h(s.b)+'</small><pre style="font-size:'+D.cfg.size+'px">'+h(s.l||'Sin letra')+'</pre>';box.scrollTop=0
+ }
+ if(a==='again')finder(lastQuery);
+ if(a==='perform'){box.close();V.l='';go({v:'song',l:'',k:ids().indexOf(i)});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
+ if(a==='start'){V.l=i;go({v:'song',l:i,k:0});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
+});
+const norm=x=>x.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+app.addEventListener('input',e=>{
+ if(e.target.id!=='filter')return;
+ const q=norm(e.target.value);let n=0;
+ const order=ids();
+ app.querySelectorAll('.item').forEach(row=>{
+  const b=row.querySelector('.name'),s=D.songs[b.dataset.a==='play'?order[+b.dataset.i]:b.dataset.i];
+  const show=norm([s.t,s.b,s.l].join(' ')).includes(q);
+  row.style.display=show?'':'none';if(show)n++;
+ });
+ document.getElementById('count').textContent=q?n+' coincidencias':'';
+});
+app.addEventListener('change',async e=>{
+ const input=e.target;if(input.id!=='files')return;
+ const review=document.getElementById('review'),status=document.getElementById('status');
+ review.replaceChildren();const files=[...input.files];
+ if(files.length>150||files.reduce((n,f)=>n+f.size,0)>4000000){status.textContent='Elige hasta 150 archivos y 4 MB por lote.';return}
+ input.disabled=true;status.textContent='Leyendo…';
+ const saveButton=app.querySelector('[data-a=commit]');saveButton.disabled=true;
+ let skipped=0;
+ for(const file of files){
+  try{
+   if(!/\.(txt|lrc)$/i.test(file.name)||file.size>200000)throw Error();
+   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()).replace(/\r\n?/g,'\n');
+   const parts=file.name.replace(/\.[^.]+$/,'').split(/\s+[-–—]\s+/);
+   let b=parts.length>1?parts.shift():'',t=parts.join(' - '),l=raw;
+   if(/\.lrc$/i.test(file.name)){
+    b=raw.match(/^\s*\[ar:([^\]]+)\]/im)?.[1]||b;
+    t=raw.match(/^\s*\[ti:([^\]]+)\]/im)?.[1]||t;
+    l=raw.replace(/^[ \t]*\[(?:ar|ti|al|by|offset|length|re|ve):[^\]\n]*\][ \t]*\n?/gim,'').replace(/\[\d+:\d{2}(?:[.:]\d+)?\]/g,'');
+   }
+   if(!l.trim()||l.includes('\0'))throw Error();
+   const row=document.createElement('section');
+   row.innerHTML=`<hr><label><input type="checkbox" checked style="width:auto"> ${h(file.name)}</label><input placeholder="Banda" value="${h(b.trim())}"><input placeholder="Título" value="${h(t.trim())}"><details><summary>Revisar letra</summary><textarea rows="6">${h(l.trim())}</textarea></details>`;
+   review.append(row);
+  }catch{skipped++;review.append(document.createTextNode('Omitido: '+file.name+' '))}
+ }
+ input.disabled=false;saveButton.disabled=false;status.textContent=(files.length-skipped)+' para revisar · '+skipped+' omitidos';
+});
+function commitBatch(){
+ if(!canSave)return alert('No se puede guardar en este dispositivo.');
+ const next=JSON.parse(JSON.stringify(D)),list=next.lists.find(x=>x.id===V.l);
+ const key=s=>JSON.stringify([norm(s.b),norm(s.t)]);
+ const known=new Map(Object.entries(next.songs).map(([id,s])=>[key(s),id]));
+ let added=0,reused=0;
+ for(const row of app.querySelectorAll('#review section')){
+  const [check,band,title,lyrics]=row.querySelectorAll('input,textarea');
+  if(!check.checked)continue;
+  const s={b:band.value.trim(),t:title.value.trim(),l:lyrics.value.trim()};
+  if(!s.b||!s.t||!s.l){row.scrollIntoView();return alert('Completa banda, título y letra o desmarca el archivo.')}
+  let id=known.get(key(s));
+  if(id)reused++;else{id=uid();next.songs[id]=s;known.set(key(s),id);added++}
+  if(list&&!list.ids.includes(id))list.ids.push(id);
+ }
+ if(!added&&!reused)return alert('Selecciona archivos para importar.');
+ try{
+  const old=localStorage.getItem(KEY);
+  if(old&&JSON.stringify(JSON.parse(old))!==JSON.stringify(D))return alert('Hay cambios pendientes. Revisa tu respaldo y vuelve a abrir la app.');
+  localStorage.setItem(KEY,JSON.stringify(next));
+ }catch{return alert('No se guardó el lote. Revisa el espacio disponible.')}
+ D=next;go(toList());alert(added+' nuevas · '+reused+' repetidas sin reemplazar');
+}
+
+
 render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-navigator.storage?.persist?.();
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async reg=>{
+ const key='setly-'+reg.scope+'1.0.0';
+ if((await caches.keys()).includes(key)&&await (await caches.open(key)).match(reg.scope))statusText='Disponible sin conexión';
+ }).catch(()=>{}).finally(()=>{const n=document.getElementById('offline');if(n)n.textContent=statusText})
+}
+navigator.storage?.persist?.().catch(()=>{});
 </script></body></html>
