@@ -117,7 +117,14 @@ pre{font:inherit;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 #gigForm [hidden]{display:none}
 #gigForm button{width:100%}
 @media(min-width:750px){.columns{grid-template-columns:1fr 1fr;gap:30px}}
-</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"></head><body><div id="app"></div>
+</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><style>
+.grip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:transparent;color:#ff8867;line-height:1;font-size:28px;cursor:grab;min-width:52px;min-height:50px}
+.sorting{user-select:none;overflow-anchor:none}
+.item.floating{position:fixed;z-index:300;pointer-events:none;border-radius:12px;background:#343036;box-shadow:0 8px 22px #0009;outline:1px solid #ff6039;margin:0}
+.item.gap{opacity:.18;background:#ff603944}
+#app:has(#filter:not(:placeholder-shown)) .grip{display:none}
+#onefile{display:none}
+</style></head><body><div id="app"></div>
 <script>
 const pad=n=>String(n).padStart(2,'0')
 const dayKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
@@ -225,11 +232,12 @@ function render(){
   o+='<input id="nl" placeholder="Nombre de la playlist" aria-label="Nombre de la playlist">'+`<div class="row"> ${btn('newlist','＋ Crear playlist','','main')}${btn('new','Nueva canción')}${btn('batch','Importar archivos')}</div>`;
  }else if(v==='calendar'){o+=calendar()}else if(v==='gig'){o+=gigEditor()}else if(v==='list'){
   const a=ids(),bands={};a.forEach(i=>bands[D.songs[i].b]=(bands[D.songs[i].b]||0)+1);
-  o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>${V.l?h(L().n):'Todas las canciones'}</h1>`;
+  o+=`<div class="row">${btn('home','‹ Inicio')}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div><h1>${V.l?h(L().n):'Todas las canciones'}</h1>`;
   o+=`<div class="row">${V.l?btn('gig','Agendar toquín'):''}${V.l&&a.length?btn('start','▶ Iniciar show',V.l,'main'):''}${V.l?btn('pick','＋ Del repertorio'):''}${btn('web','Buscar en línea')}</div><p>${a.length} canciones · ${a.filter(i=>!D.songs[i].l.trim()).length} sin letra</p>`;
   o+='<input type="search" id="filter" placeholder="Buscar título, banda o frase" aria-label="Buscar en esta lista"><small id="count"></small>';
-  o+=a.map((i,k)=>`<div class="item"><button class="name" data-a="play" data-i="${k}">${name(i)}</button>${V.l&&V.edit?btn('up','↑',k)+btn('down','↓',k)+del('remove',k,'Quitar'):''}${V.edit?btn('edit','✎',i)+(V.l?'':del('delsong',i,'🗑')):''}</div>`).join('');
-  o+=`<div class="row">${btn('batch','Importar archivos')}${btn('new','Nueva canción','','main')}${btn('receive','Recibir canción')}${btn('toggle',V.edit?'Listo':'Ordenar y editar')}</div>`;
+  if(V.l&&a.length>1&&!V.edit)o+='<small>Arrastra ≡ para cambiar el orden. Se guarda al soltar.</small>';
+  o+=a.map((i,k)=>`<div class="item track"><button class="name" data-a="play" data-i="${k}">${name(i)}</button>${V.l&&a.length>1&&!V.edit?`<button class="grip" aria-label="Mover ${h(D.songs[i].t)}" data-index="${k}">≡</button>`:''}${V.l&&V.edit?btn('up','↑',k)+btn('down','↓',k)+del('remove',k,'Quitar'):''}${V.edit?btn('edit','✎',i)+(V.l?'':del('delsong',i,'🗑')):''}</div>`).join('');
+  o+=`<div class="row">${btn('batch','Importar archivos')}${btn('new','Nueva canción','','main')}${btn('receive','Recibir canción')}</div>`;
   if(V.l&&V.edit)o+='<input id="rn" value="'+h(L().n)+'" aria-label="Nombre del setlist">'+`<div class="row">${btn('rename','Cambiar nombre')}${btn('dup','Duplicar')}${del('dellist','','Borrar setlist')}</div>`;
  }else if(v==='pick'){
   const free=Object.keys(D.songs).filter(i=>!L().ids.includes(i));
@@ -240,7 +248,7 @@ function render(){
   o+=`<h1>Importar canciones</h1><p>Selecciona uno o varios TXT o LRC de tu repertorio. Usa el nombre <b>Banda - Título.txt</b> o las etiquetas de artista y título de un LRC.</p><p>Revisa los datos antes de guardar. Se quitarán las marcas de tiempo. Si ya tienes la canción, se conserva tu versión.</p><input type="file" multiple accept=".txt,.lrc" id="files"><p id="status" role="status"></p><div id="review"></div><div class="row">${btn('commit','Guardar selección','','main')}${btn('back','Cancelar')}</div>`;
  }else if(v==='form'){
   const s=D.songs[V.id]||{t:'',b:'',l:''};
-  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><div class="row">${btn('gsearch','Buscar letra en Google')}${btn('paste','Pegar letra')}</div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}${V.id?btn('share','Compartir canción'):''}</div>`;
+  o+=`<h1>${V.id?'Editar':'Nueva'} canción</h1><input id="t" autocapitalize="words" autocomplete="off" placeholder="Nombre de la canción" value="${h(s.t)}"><input id="b" autocapitalize="words" autocomplete="off" placeholder="Banda" value="${h(s.b)}"><div id="sg" class="row"></div><div class="row">${btn('gsearch','Buscar en Setly')}${btn('paste','Pegar letra')}${btn('selectfile','Abrir TXT / LRC')}<input id="onefile" hidden type="file" accept=".txt,.lrc"></div><textarea id="l" rows="14" placeholder="Pega aquí la letra">${h(s.l)}</textarea><p id="msg"></p><div class="row">${btn('savesong','Guardar canción','','main')}${btn('back','Cancelar')}${V.id?btn('share','Compartir canción'):''}</div>`;
  }else if(v==='cfg'){
   o+=`<div class="row">${btn('home','‹ Inicio')}</div><h1>Ajustes de letra</h1><p>Tamaño: ${D.cfg.size} px</p><div class="row">${btn('size','A−',-2)}${btn('size','A+',2)}</div><label>Color de fondo<input type="color" id="bg" value="${D.cfg.bg}"></label><label>Color de letra<input type="color" id="fg" value="${D.cfg.fg}"></label><p id="pv" style="padding:16px;background:${D.cfg.bg};color:${D.cfg.fg};font-size:${D.cfg.size}px">Así se verá tu letra</p><h1>Transferir repertorio</h1><p>Guarda canciones, playlists, fechas y ajustes en un archivo privado. En el otro equipo abre el archivo aquí. La restauración reemplaza los datos locales.</p><div class="row">${btn('download','Guardar archivo','','main')}${btn('restoreFile','Abrir respaldo')}</div><input hidden id="restoreFile" type="file" accept=".json,application/json"><h2>Respaldo por texto</h2><p>Copia el texto y guárdalo en tus notas. Para recuperar, pégalo aquí.</p><textarea id="bk" rows="4" aria-label="Respaldo"></textarea><div class="row">${btn('export','Generar y copiar')}${del('import','','Restaurar')}</div><p id="msg"></p>`;
  }else if(v==='receive'){
@@ -291,7 +299,8 @@ app.addEventListener('click',e=>{
  else if(a==='pick')go({...V,v:'pick'});
  else if(a==='add'){L().ids.push(i);save();render()}
  else if(a==='back'){if(V.v==='song'&&lock){lock.release().catch(()=>{});lock=null}go(toList())}
- else if(a==='gsearch'){const q=[val('t'),val('b'),'lyrics'].filter(Boolean).join(' ');if(!val('t'))return say('Escribe primero el nombre de la canción.');window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
+ else if(a==='selectfile')document.getElementById('onefile').click()
+ else if(a==='gsearch'){online=true;const q=[val('t'),val('b')].filter(Boolean).join(' ');finder(q);if(q)lookup()}
  else if(a==='paste'){Promise.resolve().then(()=>navigator.clipboard.readText()).then(x=>{x=x.replace(/\r\n/g,'\n').trim();if(!x)return say('No hay nada copiado.');document.getElementById('l').value=x;say('')}).catch(()=>say('No se pudo pegar. Mantén presionado el cuadro de letra y elige Pegar.'))}
  else if(a==='receive')go({...V,v:'receive'});
  else if(a==='share'){const s=D.songs[V.id],text='Canción para Setly. Copia todo este mensaje y pégalo en “Recibir canción”.\n\n'+JSON.stringify({t:s.t,b:s.b,l:s.l});
@@ -331,7 +340,7 @@ document.addEventListener('keydown',e=>{
  const key={ArrowRight:'[data-i="1"]',ArrowLeft:'[data-i="-1"]',Escape:'[data-a=back]'}[e.key];
  if(key){e.preventDefault();app.querySelector(key)?.click()}
 });
-const logo='<div class="logo"><svg width="33" height="31" viewBox="0 0 33 31" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v17M17 2v27M24 8v15M31 13v5"/></svg>SETLY</div>';
+const logo='<div class="logo"><svg width="33" height="31" viewBox="0 0 33 31" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M10 7v17M17 2v27M24 8v15M31 13v5"/></svg>SETLY <small style="font:12px system-ui;letter-spacing:0">1.1</small></div>';
 const glass='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>';
 const searchbox='<label class="search">'+glass+'<input type="search" id="query" placeholder="Título, artista o frase de la letra" aria-label="Buscar canción"></label>';
 const wave='<svg viewBox="0 0 500 220" preserveAspectRatio="none">'+Array.from({length:48},(_,i)=>{
@@ -356,7 +365,7 @@ async function lookup(){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
  const wait=document.createElement('p');wait.textContent='Buscando…';hits.replaceChildren(wait);
  try{
- const res=await fetch('https://lrclib.net/api/v2/search?q='+encodeURIComponent(q),{signal:ctrl.signal,headers:{'Lrclib-Client':'Setly/1.0 (https://joel-arjonaa.github.io/Setlist/)'}});
+ const res=await fetch('https://lrclib.net/api/v2/search?q='+encodeURIComponent(q),{signal:ctrl.signal,headers:{'Lrclib-Client':'Setly/1.1 (https://joel-arjonaa.github.io/Setlist/)'}});
  if(!res.ok)throw Error();
  const rows=await res.json();if(!wait.isConnected)return;
  foundTracks=rows.filter(x=>typeof x.trackName==='string'&&typeof x.artistName==='string');
@@ -373,6 +382,10 @@ app.addEventListener('click',e=>{
  if(a==='lookup')lookup();
  if(a==='track'){
  const s=foundTracks[+i];box.close();
+ if(V.v==='form'){
+ document.getElementById('t').value=s.trackName;document.getElementById('b').value=s.artistName;
+ say('Título y artista listos. Revisa la letra antes de guardar.');return
+ }
  const match=Object.keys(D.songs).find(id=>norm(D.songs[id].t)===norm(s.trackName)&&norm(D.songs[id].b)===norm(s.artistName));
  if(match&&D.songs[match].l){
  if(V.l){if(!L().ids.includes(match)){L().ids.push(match);save()}go(toList())}
@@ -384,6 +397,11 @@ app.addEventListener('click',e=>{
  document.getElementById('t').value=s.trackName;document.getElementById('b').value=s.artistName
  }
  if(a==='close')box.close();
+ if(a==='useSaved'){
+ const song=D.songs[i];
+ if(val('l')&&!confirm('¿Reemplazar la letra del formulario?'))return;
+ box.close();document.getElementById('t').value=song.t;document.getElementById('b').value=song.b;document.getElementById('l').value=song.l;return
+ }
  if(a==='queue'){
  if(!L().ids.includes(i)){L().ids.push(i);save()}
  if(warn||!canSave)alert(warn||'No se pudo guardar');
@@ -391,7 +409,7 @@ app.addEventListener('click',e=>{
  }
  if(a==='peek'){
  lastQuery=val('query');const s=D.songs[i];
- const actions=V.v==='song'?btn('close','Volver al show','','main'):btn('perform','Abrir en escenario',i,'main');
+ const actions=V.v==='form'?btn('useSaved','Usar letra',i,'main'):V.v==='song'?btn('close','Volver al show','','main'):btn('perform','Abrir en escenario',i,'main');
  const queue=V.v==='song'&&V.l&&!L().ids.includes(i)?btn('queue','＋ Añadir al final del show',i):'';
  box.innerHTML='<div class="between">'+btn('again','‹ Resultados')+actions+'</div>'+queue+'<h2>'+h(s.t)+'</h2><small>'+h(s.b)+'</small><pre style="font-size:'+D.cfg.size+'px">'+h(s.l||'Sin letra')+'</pre>';box.scrollTop=0
  }
@@ -399,6 +417,81 @@ app.addEventListener('click',e=>{
  if(a==='perform'){box.close();V.l='';go({v:'song',l:'',k:ids().indexOf(i)});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
  if(a==='start'){V.l=i;go({v:'song',l:i,k:0});navigator.wakeLock?.request('screen').then(w=>lock=w).catch(()=>{})}
 });
+let drag=null;
+function reposition(from,to){
+ const ids=L().ids;
+ if(from===to||to<0||to>=ids.length)return;
+ const old=ids.slice();
+ ids.splice(to,0,ids.splice(from,1)[0]);
+ save();
+ if(!canSave||warn){L().ids=old;alert(warn||'No se pudo guardar el orden.')}
+}
+function endMove(commit){
+ if(!drag)return;
+ const d=drag;drag=null;
+ cancelAnimationFrame(d.frame);d.ghost.remove();
+ document.body.classList.remove('sorting');
+ if(commit&&d.row.isConnected&&V.l===d.list){
+ const position=[...app.querySelectorAll('.track')].indexOf(d.row);
+ reposition(d.from,position)
+ }
+ if(d.row.isConnected)render()
+}
+function moveTick(){
+ const d=drag;if(!d)return;
+ const edge=Math.min(75,innerHeight/5);
+ const speed=d.y<edge?-Math.min(16,(edge-d.y)/4):d.y>innerHeight-edge?Math.min(16,(d.y-innerHeight+edge)/4):0;
+ if(speed)window.scrollBy(0,speed);
+ const center=d.y-d.offset+d.height/2;
+ const siblings=[...app.querySelectorAll('.track')].filter(r=>r!==d.row);
+ const next=siblings.find(r=>{const b=r.getBoundingClientRect();return center<=b.top+b.height/2+(r.compareDocumentPosition(d.row)&4?3:-3)});
+ if(next&&d.row.nextElementSibling!==next)next.before(d.row);
+ else if(!next&&siblings.length&&siblings.at(-1).nextElementSibling!==d.row)siblings.at(-1).after(d.row);
+ d.frame=requestAnimationFrame(moveTick)
+}
+app.addEventListener('pointerdown',e=>{
+ const handle=e.target.closest('.grip');
+ if(!handle||drag||e.button!==0||!e.isPrimary)return;
+ if(val('filter')){alert('Borra la búsqueda para ordenar la playlist completa.');return}
+ e.preventDefault();
+ const row=handle.closest('.track'),rect=row.getBoundingClientRect(),ghost=row.cloneNode(true);
+ app.setPointerCapture(e.pointerId);
+ ghost.classList.add('floating');ghost.setAttribute('aria-hidden','true');
+ Object.assign(ghost.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px'});
+ document.body.append(ghost);row.classList.add('gap');document.body.classList.add('sorting');
+ drag={row,ghost,from:+handle.dataset.index,list:V.l,pointer:e.pointerId,offset:e.clientY-rect.top,height:rect.height,y:e.clientY};
+ moveTick()
+});
+app.addEventListener('pointermove',e=>{
+ if(drag?.pointer!==e.pointerId)return;
+ drag.y=e.clientY;drag.ghost.style.top=(e.clientY-drag.offset)+'px'
+});
+app.addEventListener('pointerup',e=>{
+ if(drag?.pointer!==e.pointerId)return;
+ cancelAnimationFrame(drag.frame);drag.y=e.clientY;moveTick();endMove(true)
+});
+for(const event of ['pointercancel','lostpointercapture'])app.addEventListener(event,e=>{if(drag?.pointer===e.pointerId)endMove(false)});
+window.addEventListener('blur',()=>endMove(false));
+app.addEventListener('keydown',e=>{
+ if(!e.target.matches('.grip')||!['ArrowUp','ArrowDown'].includes(e.key)||val('filter'))return;
+ e.preventDefault();const from=+e.target.dataset.index,to=from+(e.key==='ArrowUp'?-1:1);
+ if(to<0||to>=L().ids.length)return;
+ reposition(from,to);render();app.querySelectorAll('.grip')[to]?.focus()
+});
+app.addEventListener('change',async e=>{
+ if(e.target.id!=='onefile')return;
+ const f=e.target.files[0],area=document.getElementById('l');if(!f)return;
+ try{
+ if(f.size>200000||!(/\.(txt|lrc)$/i.test(f.name)))throw Error();
+ let x=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()).replace(/\r\n?/g,'\n');
+ if(!area.isConnected)return;
+ if(/\.lrc$/i.test(f.name))x=x.replace(/^[ \t]*\[(?:ar|ti|al|by|offset|length|re|ve):[^\]\n]*\][ \t]*\n?/gim,'').replace(/\[\d+:\d{2}(?:[.:]\d+)?\]/g,'');
+ if(!x.trim())throw Error();
+ if(!area.value.trim()||confirm('¿Sustituir la letra del formulario?'))area.value=x.trim()
+ }catch{say('Elige un TXT o LRC en UTF-8 de hasta 200 kB.')}
+ e.target.value=''
+});
+
 const norm=x=>x.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
 app.addEventListener('input',e=>{
  if(e.target.id!=='filter')return;
@@ -466,7 +559,7 @@ function commitBatch(){
 render();
 if('serviceWorker' in navigator && location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async reg=>{
- const key='setly-'+reg.scope+'1.0.0';
+ const key='setly-'+reg.scope+'1.1.0';
  if((await caches.keys()).includes(key)&&await (await caches.open(key)).match(reg.scope))statusText='Disponible sin conexión';
  }).catch(()=>{}).finally(()=>{const n=document.getElementById('offline');if(n)n.textContent=statusText})
 }
